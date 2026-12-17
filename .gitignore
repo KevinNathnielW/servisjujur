@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.pglite/
+uploads/
+.vercel
+pembagian/
+
+.vercel
