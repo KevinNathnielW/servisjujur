@@ -1,0 +1,17 @@
+<%
+  const cancelled = status === 'Cancelled';
+  const idx = FLOW.indexOf(status);
+  const lastReached = cancelled ? Math.max(0, (locals.reached != null ? reached : 0)) : idx;
+  const icons = ['clock', 'user-check', 'stethoscope', 'wrench', 'circle-check'];
+  const labels = ['Pending', 'Assigned', 'Diagnosed', 'In Progress', 'Completed'];
+%>
+<ol class="stepper <%= cancelled ? 'cancelled' : '' %>" aria-label="Progres order">
+  <% labels.forEach((l, i) => {
+       const cls = i < lastReached ? 'done' : i === lastReached ? (cancelled ? 'current' : (status === 'Completed' ? 'done' : 'current')) : '';
+  %>
+    <li class="<%= cls %>" <%- cls === 'current' ? 'aria-current="step"' : '' %>>
+      <span class="dot"><%- icon(cls === 'done' ? 'check' : (cancelled && i === lastReached ? 'x' : icons[i])) %></span>
+      <span class="lbl"><%= cancelled && i === lastReached ? 'Cancelled' : l %></span>
+    </li>
+  <% }) %>
+</ol>

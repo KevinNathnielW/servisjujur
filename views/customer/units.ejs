@@ -1,0 +1,74 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Unit Saya</h1>
+    <p>Setiap unit dicatat berdasarkan nomor seri, sehingga riwayat kerusakan dan garansinya tidak tercampur dengan alat lain.</p>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="h-list">
+    <div class="card-head"><h2 id="h-list">Daftar unit (<%= units.length %>)</h2></div>
+    <% if (!units.length) { %>
+      <div class="empty"><%- icon('monitor-smartphone') %><h3>Belum ada unit</h3><p>Tambahkan unit lewat formulir di samping.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Unit</th><th>Nomor seri</th><th>Servis</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+          <tbody>
+            <% units.forEach(u => { %>
+              <tr>
+                <td>
+                  <div class="row">
+                    <span class="tile-icon"><%- icon(categoryIcon(u.category_name)) %></span>
+                    <div>
+                      <div class="cell-title"><%= u.brand %> <%= u.model_number %></div>
+                      <div class="cell-sub"><%= u.category_name %> · garansi servis <%= u.warranty_days %> hari</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="mono"><%= u.serial_number %></td>
+                <td>
+                  <div><%= u.service_count %>× <% if (repeatIds.includes(u.appliance_id)) { %><span class="badge tone-warn" title="Diservis lebih dari sekali dalam 90 hari">Berulang</span><% } %></div>
+                  <div class="cell-sub"><%= u.last_service ? 'Terakhir ' + tanggal(u.last_service) : 'Belum pernah' %></div>
+                </td>
+                <td>
+                  <div class="btn-row" style="justify-content:flex-end">
+                    <a class="btn btn-sm" href="/pelanggan/unit/<%= u.appliance_id %>"><%- icon('history') %> Riwayat</a>
+                    <a class="btn btn-sm btn-primary" href="/pelanggan/order/baru?unit=<%= u.appliance_id %>"><%- icon('wrench') %> Servis</a>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="card" aria-labelledby="h-add" id="tambah">
+    <div class="card-head"><h2 id="h-add">Tambah unit</h2></div>
+    <form class="card-body" action="/pelanggan/unit" method="post" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field">
+        <label for="category_id">Kategori alat <span class="req" aria-hidden="true">*</span></label>
+        <select id="category_id" name="category_id" required <%- errors.category_id ? 'aria-invalid="true" aria-describedby="category_id-err"' : '' %>>
+          <option value="">Pilih kategori…</option>
+          <% categories.forEach(c => { %>
+            <option value="<%= c.category_id %>" <%= values.category_id === c.category_id ? 'selected' : '' %>><%= c.category_name %> (garansi <%= c.warranty_days %> hari)</option>
+          <% }) %>
+        </select>
+        <% if (errors.category_id) { %><span class="error-text" id="category_id-err"><%- icon('circle-alert') %> <%= errors.category_id %></span><% } %>
+      </div>
+      <div class="form-grid" style="margin-top:16px">
+        <%- include('../partials/field', { name: 'brand', label: 'Merek', value: values.brand, error: errors.brand, required: true, attrs: 'placeholder="mis. Daikin"' }) %>
+        <%- include('../partials/field', { name: 'model_number', label: 'Nomor model', value: values.model_number, error: errors.model_number, required: true, attrs: 'placeholder="mis. FTKC25"' }) %>
+      </div>
+      <div style="margin-top:16px">
+        <%- include('../partials/field', { name: 'serial_number', label: 'Nomor seri', value: values.serial_number, error: errors.serial_number, required: true, hint: 'Tertera di stiker belakang/samping unit. Satu nomor seri hanya bisa didaftarkan sekali.', attrs: 'autocapitalize="characters" spellcheck="false"' }) %>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:20px"><%- icon('plus') %> Simpan unit</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/app-bottom') %>

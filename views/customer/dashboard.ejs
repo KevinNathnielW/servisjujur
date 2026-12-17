@@ -1,0 +1,87 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Halo, <%= user.name.split(' ')[0] %></h1>
+    <p>Ringkasan order aktif, unit terdaftar, dan garansi yang masih berlaku.</p>
+  </div>
+  <a class="btn btn-accent" href="/pelanggan/order/baru"><%- icon('circle-plus') %> Buat order servis</a>
+</div>
+
+<% if (waiting.length) { %>
+  <div class="callout warn" style="margin-bottom:20px">
+    <%- icon('bell-ring') %>
+    <div class="row-between" style="flex:1">
+      <span><strong><%= waiting.length %> estimasi</strong> menunggu persetujuan Anda. Teknisi belum bisa mulai bekerja sebelum Anda menjawab.</span>
+      <a class="btn btn-sm" href="/pelanggan/order/<%= waiting[0].service_id %>">Tinjau estimasi <%- icon('arrow-right') %></a>
+    </div>
+  </div>
+<% } %>
+
+<div class="grid grid-4" style="margin-bottom:24px">
+  <div class="card kpi"><span class="kpi-label"><%- icon('loader') %> Order aktif</span><span class="kpi-value"><%= counts.active %></span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('circle-check') %> Servis selesai</span><span class="kpi-value"><%= counts.done %></span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('monitor-smartphone') %> Unit terdaftar</span><span class="kpi-value"><%= counts.units %></span></div>
+  <div class="card kpi <%= counts.unpaid > 0 ? 'attention' : '' %>"><span class="kpi-label"><%- icon('receipt-text') %> Invoice belum lunas</span><span class="kpi-value"><%= counts.unpaid %></span></div>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="h-active">
+    <div class="card-head"><h2 id="h-active">Order aktif</h2><a class="small" href="/pelanggan/order">Semua order</a></div>
+    <% if (!active.length) { %>
+      <div class="empty"><%- icon('inbox') %><h3>Tidak ada order aktif</h3><p>Ada alat yang bermasalah? Buat order dan admin akan menugaskan teknisi.</p></div>
+    <% } else { %>
+      <div>
+        <% active.forEach(o => { %>
+          <a class="list-link" href="/pelanggan/order/<%= o.service_id %>">
+            <span class="tile-icon"><%- icon(categoryIcon(o.category_name)) %></span>
+            <span style="min-width:0">
+              <span class="cell-title"><%= o.brand %> <%= o.model_number %></span>
+              <span class="cell-sub" style="display:block">#<%= o.service_id %> · <%= tanggal(o.created_at) %><%= o.technician_name ? ' · ' + o.technician_name : '' %></span>
+            </span>
+            <span class="row" style="margin-left:auto;gap:8px">
+              <% if (o.is_claim) { %><span class="badge plain tone-accent">Klaim garansi</span><% } %>
+              <%- badge(STATUS, o.status) %>
+            </span>
+            <span class="chev"><%- icon('chevron-right') %></span>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="h-war">
+      <div class="card-head"><h2 id="h-war">Garansi berlaku</h2></div>
+      <% if (!warranties.length) { %>
+        <div class="card-body small muted">Belum ada garansi aktif. Garansi otomatis dimulai saat servis selesai.</div>
+      <% } else { %>
+        <ul class="list">
+          <% warranties.forEach(w => { const d = daysLeft(w.warranty_end); %>
+            <li class="stack-sm">
+              <div class="row-between">
+                <span class="cell-title"><%= w.brand %> <%= w.model_number %></span>
+                <span class="badge <%= d <= 14 ? 'tone-warn' : 'tone-success' %>"><%= d %> hari lagi</span>
+              </div>
+              <div class="cell-sub">INV-<%= String(w.invoice_id).padStart(5,'0') %> · s.d. <%= tanggal(w.warranty_end) %></div>
+              <a class="btn btn-sm" href="/pelanggan/order/baru?klaim=<%= w.invoice_id %>"><%- icon('shield-plus') %> Ajukan klaim garansi</a>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+    <section class="card" aria-labelledby="h-units">
+      <div class="card-head"><h2 id="h-units">Unit saya</h2><a class="small" href="/pelanggan/unit">Kelola</a></div>
+      <% if (!appliances.length) { %>
+        <div class="card-body"><a class="btn btn-primary btn-block" href="/pelanggan/unit"><%- icon('plus') %> Daftarkan unit pertama</a></div>
+      <% } else { appliances.forEach(a => { %>
+        <a class="list-link" href="/pelanggan/unit/<%= a.appliance_id %>">
+          <span class="tile-icon"><%- icon(categoryIcon(a.category_name)) %></span>
+          <span><span class="cell-title"><%= a.brand %> <%= a.model_number %></span><span class="cell-sub" style="display:block"><%= a.category_name %> · <%= a.service_count %>× servis</span></span>
+          <span class="chev"><%- icon('chevron-right') %></span>
+        </a>
+      <% }) } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/app-bottom') %>

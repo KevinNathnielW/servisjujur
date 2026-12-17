@@ -1,0 +1,90 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Buat order servis</h1>
+    <p>Order baru selalu berstatus <strong>Pending</strong>. Tidak ada biaya sampai Anda menyetujui estimasi dari teknisi.</p>
+  </div>
+</div>
+
+<% if (!units.length) { %>
+  <div class="card empty">
+    <%- icon('monitor-smartphone') %><h3>Daftarkan unit dulu</h3>
+    <p>Order dibuat untuk satu unit yang terdaftar dengan nomor seri.</p>
+    <a class="btn btn-primary" href="/pelanggan/unit"><%- icon('plus') %> Tambah unit</a>
+  </div>
+<% } else { %>
+<div class="split">
+  <form class="card" action="/pelanggan/order" method="post" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="card-body stack-lg">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="label" style="margin-bottom:8px">Jenis order</legend>
+        <div class="choice grid-2 grid">
+          <div class="choice-item">
+            <input type="radio" name="mode" id="mode-new" value="new" <%= values.mode !== 'claim' ? 'checked' : '' %>>
+            <label for="mode-new"><%- icon('wrench') %><span><strong>Servis baru</strong><br><span class="small muted">Kerusakan baru, biaya sesuai estimasi.</span></span></label>
+          </div>
+          <div class="choice-item">
+            <input type="radio" name="mode" id="mode-claim" value="claim" <%= values.mode === 'claim' ? 'checked' : '' %> <%= warranties.length ? '' : 'disabled' %>>
+            <label for="mode-claim"><%- icon('shield-plus') %><span><strong>Klaim garansi</strong><br><span class="small muted"><%= warranties.length ? 'Kerusakan sama dalam masa garansi — jasa Rp0.' : 'Tidak ada garansi aktif saat ini.' %></span></span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div id="claimBox" <%= values.mode === 'claim' ? '' : 'hidden' %>>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:8px">Invoice garansi yang diklaim</legend>
+          <div class="choice">
+            <% warranties.forEach(w => { %>
+              <div class="choice-item">
+                <input type="radio" name="warranty_invoice_id" id="w-<%= w.invoice_id %>" value="<%= w.invoice_id %>" data-appliance="<%= w.appliance_id %>" <%= values.warranty_invoice_id === w.invoice_id ? 'checked' : '' %>>
+                <label for="w-<%= w.invoice_id %>"><%- icon('receipt-text') %>
+                  <span><strong>INV-<%= String(w.invoice_id).padStart(5,'0') %></strong> · <%= w.brand %> <%= w.model_number %><br>
+                  <span class="small muted"><%= w.fault_found || '' %> · berlaku s.d. <%= tanggal(w.warranty_end) %> (<%= daysLeft(w.warranty_end) %> hari lagi)</span></span>
+                </label>
+              </div>
+            <% }) %>
+          </div>
+          <% if (errors.warranty_invoice_id) { %><span class="error-text" style="margin-top:6px"><%- icon('circle-alert') %> <%= errors.warranty_invoice_id %></span><% } %>
+          <p class="hint" style="margin-top:8px">Klaim hanya sah untuk unit yang sama dan sebelum masa garansi berakhir — sistem akan memeriksanya otomatis.</p>
+        </fieldset>
+      </div>
+
+      <div class="field">
+        <label for="appliance_id">Unit <span class="req" aria-hidden="true">*</span></label>
+        <select id="appliance_id" name="appliance_id" required <%- errors.appliance_id ? 'aria-invalid="true" aria-describedby="appliance_id-err"' : '' %>>
+          <option value="">Pilih unit…</option>
+          <% units.forEach(u => { %>
+            <option value="<%= u.appliance_id %>" <%= values.appliance_id === u.appliance_id ? 'selected' : '' %> <%= u.has_active ? 'disabled' : '' %>>
+              <%= u.category_name %> — <%= u.brand %> <%= u.model_number %> (<%= u.serial_number %>)<%= u.has_active ? ' · sedang diservis' : '' %>
+            </option>
+          <% }) %>
+        </select>
+        <% if (errors.appliance_id) { %><span class="error-text" id="appliance_id-err"><%- icon('circle-alert') %> <%= errors.appliance_id %></span><% } %>
+      </div>
+
+      <%- include('../partials/field', { name: 'complaint', label: 'Keluhan', type: 'textarea', value: values.complaint, error: errors.complaint, required: true, hint: 'Ceritakan gejalanya: apa yang terjadi, sejak kapan, bunyi/bau/kode error yang muncul.', attrs: 'rows="4" maxlength="1000"' }) %>
+
+      <div class="stack">
+        <%- include('../partials/calendar', { cal, chosen: values.technician_id, selected: values.slot }) %>
+        <% if (errors.slot) { %><span class="error-text" role="alert"><%- icon('circle-alert') %> <%= errors.slot %></span><% } %>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <a class="btn btn-ghost" href="/pelanggan"><%- icon('arrow-left') %> Batal</a>
+      <button class="btn btn-accent" type="submit"><%- icon('send') %> Kirim order</button>
+    </div>
+  </form>
+
+  <aside class="card card-pad stack" aria-label="Yang terjadi selanjutnya">
+    <h2>Yang terjadi selanjutnya</h2>
+    <ol class="timeline small">
+      <li><span class="t-dot"><%- icon('user-check') %></span><strong>Admin mengonfirmasi teknisi</strong><p class="muted">Teknisi datang sesuai jadwal pengecekan yang Anda pilih. Setelah estimasi disetujui, Anda pilih jadwal kunjungan kedua untuk perbaikan.</p></li>
+      <li><span class="t-dot"><%- icon('stethoscope') %></span><strong>Diagnosa tertulis + foto</strong><p class="muted">Anda melihat kerusakan, foto bukti, dan rincian biaya.</p></li>
+      <li><span class="t-dot"><%- icon('lock') %></span><strong>Anda memutuskan</strong><p class="muted">Setujui → harga terkunci. Tolak → order batal tanpa biaya.</p></li>
+      <li><span class="t-dot success"><%- icon('receipt-text') %></span><strong>Invoice & garansi</strong><p class="muted">Dibuat otomatis saat servis selesai.</p></li>
+    </ol>
+  </aside>
+</div>
+<% } %>
+<%- include('../partials/app-bottom') %>

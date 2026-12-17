@@ -1,0 +1,30 @@
+<%# Kalender slot. Param: cal (availability), techId (teknisi tetap atau null=pilih), selected %>
+<div class="calendar" data-busy="<%= JSON.stringify(cal.busy) %>" data-tech="<%= locals.techId || '' %>">
+  <% if (!locals.techId) { %>
+    <fieldset class="plain">
+      <legend class="label">Teknisi</legend>
+      <div class="tech-pick">
+        <label class="tech-chip"><input type="radio" name="technician_id" value="" <%= locals.chosen ? '' : 'checked' %>>
+          <span><strong>Bebas</strong><small>Dipilihkan yang paling longgar</small></span></label>
+        <% cal.techs.forEach(t => { %>
+          <label class="tech-chip"><input type="radio" name="technician_id" value="<%= t.technician_id %>" <%= locals.chosen === t.technician_id ? 'checked' : '' %>>
+            <span><strong><%= t.full_name %></strong><small><%= t.specialization %></small></span></label>
+        <% }) %>
+      </div>
+    </fieldset>
+  <% } %>
+  <fieldset class="plain">
+    <legend class="label">Tanggal dan jam kunjungan (WIB)</legend>
+    <p class="hint">Satu teknisi maksimal <%= cal.slots.length %> kunjungan sehari. Jam yang dicoret sudah terisi.</p>
+    <div class="cal-grid">
+      <% cal.days.forEach(d => { %>
+        <div class="cal-day">
+          <div class="cal-date"><%= d.label %></div>
+          <% cal.slots.forEach(s => { const key = `${d.date} ${s}`; const full = locals.techId ? cal.busy[techId].includes(key) : cal.techs.every(t => cal.busy[t.technician_id].includes(key)); %>
+            <label class="slot"><input type="radio" name="slot" value="<%= key %>" <%= full ? 'disabled' : '' %> <%= locals.selected === key ? 'checked' : '' %> required><span><%= s %></span></label>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  </fieldset>
+</div>

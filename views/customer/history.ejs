@@ -1,0 +1,66 @@
+<%- include('../partials/app-top') %>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/pelanggan/unit">Unit Saya</a> <%- icon('chevron-right') %> <span><%= unit.brand %> <%= unit.model_number %></span></nav>
+<div class="page-head">
+  <div class="row" style="gap:16px">
+    <span class="tile-icon" style="width:56px;height:56px"><%- icon(categoryIcon(unit.category_name)) %></span>
+    <div>
+      <h1><%= unit.brand %> <%= unit.model_number %></h1>
+      <p style="margin-top:4px"><%= unit.category_name %> · No. seri <span class="mono"><%= unit.serial_number %></span> · terdaftar <%= tanggal(unit.created_at) %></p>
+    </div>
+  </div>
+  <a class="btn btn-primary" href="/pelanggan/order/baru?unit=<%= unit.appliance_id %>"><%- icon('wrench') %> Servis unit ini</a>
+</div>
+
+<% if (repeat) { %>
+  <div class="callout warn" style="margin-bottom:20px">
+    <%- icon('repeat') %>
+    <span><strong>Kerusakan berulang terdeteksi.</strong> Unit ini diservis <%= repeat.service_count_90d %>× dalam 90 hari terakhir (<%= tanggal(repeat.first_service_at) %> – <%= tanggal(repeat.last_service_at) %>). Jika keluhannya sama dan garansi masih aktif, ajukan sebagai klaim garansi agar biaya jasa Rp0.</span>
+  </div>
+<% } %>
+
+<div class="grid grid-3" style="margin-bottom:24px">
+  <div class="card kpi"><span class="kpi-label"><%- icon('history') %> Total servis</span><span class="kpi-value"><%= history.length %></span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('wallet') %> Total dibayar</span><span class="kpi-value money"><%= rupiah(totalPaid) %></span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('shield-check') %> Garansi per servis</span><span class="kpi-value"><%= unit.warranty_days %> <span class="small muted">hari</span></span></div>
+</div>
+
+<section class="card" aria-labelledby="h-tl">
+  <div class="card-head"><h2 id="h-tl">Riwayat servis</h2><span class="xs muted mono">sumber: v_service_history</span></div>
+  <div class="card-body">
+    <% if (!history.length) { %>
+      <div class="empty"><%- icon('history') %><h3>Belum ada riwayat</h3><p>Riwayat akan muncul di sini setelah order pertama dibuat.</p></div>
+    <% } else { %>
+      <ol class="timeline">
+        <% history.forEach(h => { %>
+          <li>
+            <span class="t-dot <%= h.status === 'Completed' ? 'success' : h.status === 'Cancelled' ? 'danger' : '' %>"><%- icon(STATUS[h.status].icon) %></span>
+            <div class="card" style="padding:16px 18px">
+              <div class="row-between">
+                <div>
+                  <a class="cell-title" href="/pelanggan/order/<%= h.service_id %>">Order #<%= h.service_id %></a>
+                  <span class="cell-sub"> · <%= tanggal(h.created_at) %><%= h.completed_at ? ' → ' + tanggal(h.completed_at) : '' %></span>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <% if (h.is_warranty_claim) { %><span class="badge plain tone-accent">Klaim garansi</span><% } %>
+                  <%- badge(STATUS, h.status) %>
+                </div>
+              </div>
+              <dl class="dl small" style="margin-top:12px">
+                <dt>Keluhan</dt><dd><%= h.complaint %></dd>
+                <dt>Diagnosa</dt><dd><%= h.fault_found || '—' %></dd>
+                <dt>Sparepart</dt><dd><%= h.spareparts_list || '—' %></dd>
+                <dt>Teknisi</dt><dd><%= h.technician_name || '—' %></dd>
+                <% if (h.invoice_id) { %>
+                  <dt>Biaya</dt><dd class="money"><%= rupiah(h.grand_total) %> <span class="muted">(jasa <%= rupiah(h.billed_labor_fee) %> + sparepart <%= rupiah(h.parts_total_fee) %>)</span> · <%- badge(PAYMENT, h.payment_status) %></dd>
+                  <dt>Garansi</dt><dd>s.d. <%= tanggal(h.warranty_end) %> · <%- badge(WARRANTY, h.warranty_status) %>
+                    <% if (h.warranty_status === 'Active') { %> <a class="small" href="/pelanggan/order/baru?klaim=<%= h.invoice_id %>">Klaim</a><% } %></dd>
+                <% } %>
+              </dl>
+            </div>
+          </li>
+        <% }) %>
+      </ol>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/app-bottom') %>

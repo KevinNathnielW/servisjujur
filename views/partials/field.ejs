@@ -1,0 +1,11 @@
+<%# Field input standar: name, label, type, value, error, hint, required, attrs, autocomplete %>
+<div class="field">
+  <label for="<%= name %>"><%= label %><% if (locals.required) { %> <span class="req" aria-hidden="true">*</span><% } %></label>
+  <% if (locals.type === 'textarea') { %>
+    <textarea id="<%= name %>" name="<%= name %>" <%- locals.required ? 'required' : '' %> <%- error ? `aria-invalid="true" aria-describedby="${name}-err"` : (locals.hint ? `aria-describedby="${name}-hint"` : '') %> <%- locals.attrs || '' %>><%= value || '' %></textarea>
+  <% } else { %>
+    <input id="<%= name %>" name="<%= name %>" type="<%= locals.type || 'text' %>" value="<%= value || '' %>" <%- locals.required ? 'required' : '' %> <%- locals.autocomplete ? `autocomplete="${autocomplete}"` : '' %> <%- error ? `aria-invalid="true" aria-describedby="${name}-err"` : (locals.hint ? `aria-describedby="${name}-hint"` : '') %> <%- locals.attrs || '' %>>
+  <% } %>
+  <% if (error) { %><span class="error-text" id="<%= name %>-err"><%- icon('circle-alert') %> <%= error %></span>
+  <% } else if (locals.hint) { %><span class="hint" id="<%= name %>-hint"><%= hint %></span><% } %>
+</div>

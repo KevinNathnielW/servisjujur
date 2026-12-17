@@ -1,0 +1,32 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Order &amp; Invoice</h1>
+    <p>Semua order servis Anda beserta status pembayaran dan garansinya.</p>
+  </div>
+  <a class="btn btn-accent" href="/pelanggan/order/baru"><%- icon('circle-plus') %> Buat order</a>
+</div>
+<section class="card">
+  <% if (!orders.length) { %>
+    <div class="empty"><%- icon('inbox') %><h3>Belum ada order</h3><p>Order yang Anda buat akan tampil di sini.</p></div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Unit</th><th>Status</th><th class="num">Total</th><th>Pembayaran</th><th><span class="sr-only">Buka</span></th></tr></thead>
+      <tbody>
+        <% orders.forEach(o => { %>
+          <tr>
+            <td><div class="cell-title">#<%= o.service_id %></div><div class="cell-sub"><%= tanggal(o.created_at) %></div></td>
+            <td><div class="cell-title"><%= o.brand %> <%= o.model_number %></div><div class="cell-sub"><%= o.category_name %><%= o.is_warranty_claim ? ' · klaim garansi' : '' %></div></td>
+            <td><%- badge(STATUS, o.status) %></td>
+            <td class="num money"><%= o.invoice_id ? rupiah(o.grand_total) : '—' %></td>
+            <td><%- o.invoice_id ? badge(PAYMENT, o.payment_status) : '<span class="muted small">—</span>' %></td>
+            <td><a class="btn btn-sm" href="/pelanggan/order/<%= o.service_id %>">Detail <%- icon('chevron-right') %></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+<%- include('../partials/app-bottom') %>
