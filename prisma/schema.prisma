@@ -1,0 +1,177 @@
+// ServisJujur — skema Prisma (PostgreSQL lokal, TEPAT 10 tabel)
+//
+// Prisma tidak bisa menuliskan trigger, view, CHECK constraint, dan generated column.
+// Semua itu ada di prisma/migrations/20261128000000_init/migration.sql
+// (bagian setelah "PRISMA TIDAK MENGELOLA").
+// - sparepart_used.subtotal dan invoices.grand_total adalah GENERATED column:
+//   JANGAN pernah diisi lewat create/update.
+// - View v_service_history & v_repeat_issues dibaca dengan $queryRaw.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. admins
+model Admin {
+  admin_id      Int       @id @default(autoincrement())
+  full_name     String    @db.VarChar(100)
+  email         String    @unique @db.VarChar(120)
+  password_hash String
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  services      Service[]
+
+  @@map("admins")
+}
+
+// 2. technicians — status: 'Available' | 'On Duty'
+model Technician {
+  technician_id  Int       @id @default(autoincrement())
+  full_name      String    @db.VarChar(100)
+  email          String    @unique @db.VarChar(120)
+  password_hash  String
+  phone          String?   @db.VarChar(20)
+  specialization String    @db.VarChar(100)
+  status         String    @default("Available") @db.VarChar(10)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  services       Service[]
+
+  @@map("technicians")
+}
+
+// 3. customers
+model Customer {
+  customer_id   Int                 @id @default(autoincrement())
+  full_name     String              @db.VarChar(100)
+  email         String              @unique @db.VarChar(120)
+  password_hash String
+  phone         String?             @db.VarChar(20)
+  address       String
+  created_at    DateTime            @default(now()) @db.Timestamptz(6)
+  appliances    CustomerAppliance[]
+
+  @@map("customers")
+}
+
+// 4. appliance_categories
+model ApplianceCategory {
+  category_id   Int                 @id @default(autoincrement())
+  category_name String              @unique @db.VarChar(60)
+  warranty_days Int
+  appliances    CustomerAppliance[]
+
+  @@map("appliance_categories")
+}
+
+// 5. customer_appliances
+model CustomerAppliance {
+  appliance_id  Int               @id @default(autoincrement())
+  customer_id   Int
+  category_id   Int
+  brand         String            @db.VarChar(60)
+  model_number  String            @db.VarChar(60)
+  serial_number String            @unique @db.VarChar(80)
+  created_at    DateTime          @default(now()) @db.Timestamptz(6)
+  customer      Customer          @relation(fields: [customer_id], references: [customer_id], onDelete: Cascade)
+  category      ApplianceCategory @relation(fields: [category_id], references: [category_id])
+  services      Service[]
+
+  @@index([customer_id], map: "idx_appliances_customer")
+  @@map("customer_appliances")
+}
+
+// 6. spareparts — katalog harga resmi
+model Sparepart {
+  sparepart_id   Int             @id @default(autoincrement())
+  sparepart_name String          @unique @db.VarChar(100)
+  stock_qty      Int             @default(0)
+  unit_price     Decimal         @db.Decimal(12, 2)
+  usages         SparepartUsed[]
+
+  @@map("spareparts")
+}
+
+// 7. services — order servis + penugasan teknisi
+// status: Pending | Assigned | Diagnosed | In Progress | Completed | Cancelled
+model Service {
+  service_id          Int               @id @default(autoincrement())
+  appliance_id        Int
+  admin_id            Int?
+  technician_id       Int?
+  warranty_invoice_id Int?
+  complaint           String
+  status              String            @default("Pending") @db.VarChar(12)
+  created_at          DateTime          @default(now()) @db.Timestamptz(6)
+  assigned_date       DateTime?         @db.Timestamptz(6)
+  started_at          DateTime?         @db.Timestamptz(6)
+  completed_at        DateTime?         @db.Timestamptz(6)
+  visit_check_at      DateTime?         @db.Timestamptz(6)
+  visit_repair_at     DateTime?         @db.Timestamptz(6)
+  appliance          CustomerAppliance @relation(fields: [appliance_id], references: [appliance_id])
+  admin               Admin?            @relation(fields: [admin_id], references: [admin_id])
+  technician          Technician?       @relation(fields: [technician_id], references: [technician_id])
+  warranty_invoice    Invoice?          @relation("WarrantyClaim", fields: [warranty_invoice_id], references: [invoice_id])
+  diagnostic          Diagnostic?
+  invoice             Invoice?          @relation("ServiceInvoice")
+
+  @@index([appliance_id], map: "idx_services_appliance")
+  @@index([technician_id], map: "idx_services_technician")
+  @@map("services")
+}
+
+// 8. diagnostics — approval_status: Waiting | Approved | Rejected
+model Diagnostic {
+  diagnostic_id    Int             @id @default(autoincrement())
+  service_id       Int             @unique
+  fault_found      String
+  photo_proof_path String
+  labor_fee        Decimal         @db.Decimal(12, 2)
+  approval_status  String          @default("Waiting") @db.VarChar(10)
+  diagnosed_at     DateTime        @default(now()) @db.Timestamptz(6)
+  responded_at     DateTime?       @db.Timestamptz(6)
+  service          Service         @relation(fields: [service_id], references: [service_id])
+  parts            SparepartUsed[]
+
+  @@map("diagnostics")
+}
+
+// 9. sparepart_used — unit_price diisi trigger dari katalog; subtotal = GENERATED
+model SparepartUsed {
+  usage_id      Int        @id @default(autoincrement())
+  diagnostic_id Int
+  sparepart_id  Int
+  qty_used      Int
+  unit_price    Decimal    @db.Decimal(12, 2)
+  /// GENERATED ALWAYS AS (qty_used * unit_price) STORED — read-only, jangan diisi
+  subtotal      Decimal?   @default(dbgenerated("((qty_used)::numeric * unit_price)")) @db.Decimal(14, 2)
+  diagnostic    Diagnostic @relation(fields: [diagnostic_id], references: [diagnostic_id], onDelete: Cascade)
+  sparepart     Sparepart  @relation(fields: [sparepart_id], references: [sparepart_id])
+
+  @@unique([diagnostic_id, sparepart_id])
+  @@map("sparepart_used")
+}
+
+// 10. invoices — grand_total = GENERATED; payment_status: Unpaid | Paid; warranty_status: Active | Claimed | Expired
+model Invoice {
+  invoice_id      Int       @id @default(autoincrement())
+  service_id      Int       @unique
+  labor_fee       Decimal   @db.Decimal(12, 2)
+  parts_total_fee Decimal   @db.Decimal(14, 2)
+  /// GENERATED ALWAYS AS (labor_fee + parts_total_fee) STORED — read-only, jangan diisi
+  grand_total     Decimal?  @default(dbgenerated("(labor_fee + parts_total_fee)")) @db.Decimal(14, 2)
+  payment_status  String    @default("Unpaid") @db.VarChar(10)
+  issued_at       DateTime  @default(now()) @db.Timestamptz(6)
+  paid_at         DateTime? @db.Timestamptz(6)
+  warranty_start  DateTime  @db.Date
+  warranty_end    DateTime  @db.Date
+  warranty_status String    @default("Active") @db.VarChar(10)
+  payment_method  String?   @db.VarChar(20)
+  service        Service   @relation("ServiceInvoice", fields: [service_id], references: [service_id])
+  claims          Service[] @relation("WarrantyClaim")
+
+  @@map("invoices")
+}
