@@ -1,0 +1,87 @@
+<%- include('../partials/app-top') %>
+<%
+  const locked = diag.approval_status !== 'Waiting';
+  const partsTotal = parts.reduce((s, p) => s + Number(p.subtotal), 0);
+  const labor = task.warranty_invoice_id ? 0 : Number(diag.labor_fee);
+%>
+<%- include('_task-head', { step: 'parts' }) %>
+
+<div class="split">
+  <section class="card" aria-labelledby="h-cat">
+    <div class="card-head" style="flex-wrap:wrap">
+      <h2 id="h-cat">Katalog sparepart</h2>
+      <form class="row" action="" method="get" role="search" style="gap:6px">
+        <label class="sr-only" for="q">Cari sparepart</label>
+        <input id="q" type="search" name="q" value="<%= q %>" placeholder="Cari nama sparepart…" style="min-width:200px">
+        <button class="btn btn-sm" type="submit"><%- icon('search') %><span class="sr-only">Cari</span></button>
+      </form>
+    </div>
+    <% if (locked) { %>
+      <div class="card-body"><div class="callout"><%- icon('lock') %><span>Estimasi sudah <strong><%= diag.approval_status === 'Approved' ? 'disetujui' : 'ditolak' %></strong> pelanggan. Daftar sparepart terkunci. Kerusakan baru harus dicatat sebagai order baru.</span></div></div>
+    <% } %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sparepart</th><th class="num">Harga resmi</th><th class="num">Stok</th><th><span class="sr-only">Tambah</span></th></tr></thead>
+        <tbody>
+          <% catalog.forEach(p => { %>
+            <tr>
+              <td class="cell-title"><%= p.sparepart_name %></td>
+              <td class="num"><%= rupiah(p.unit_price) %></td>
+              <td class="num"><%- p.stock_qty === 0 ? '<span class="badge tone-danger">Habis</span>' : p.stock_qty <= 3 ? `<span class="badge tone-warn">${p.stock_qty}</span>` : p.stock_qty %></td>
+              <td>
+                <% if (!locked) { %>
+                  <form class="row" style="gap:6px;justify-content:flex-end" action="/teknisi/tugas/<%= task.service_id %>/sparepart" method="post">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <input type="hidden" name="sparepart_id" value="<%= p.sparepart_id %>">
+                    <label class="sr-only" for="qty-<%= p.sparepart_id %>">Jumlah <%= p.sparepart_name %></label>
+                    <input id="qty-<%= p.sparepart_id %>" type="number" name="qty_used" value="1" min="1" max="50" style="width:72px;min-height:36px;padding:6px 8px" <%= p.stock_qty === 0 ? 'disabled' : '' %>>
+                    <button class="btn btn-sm btn-primary" type="submit" <%= p.stock_qty === 0 ? 'disabled' : '' %>><%- icon('plus') %> Tambah</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!catalog.length) { %><tr><td colspan="4" class="muted">Tidak ada sparepart yang cocok dengan “<%= q %>”.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="stack-lg">
+    <section class="card" aria-labelledby="h-est">
+      <div class="card-head"><h2 id="h-est">Estimasi untuk pelanggan</h2><%- badge(APPROVAL, diag.approval_status) %></div>
+      <div class="card-body">
+        <% if (!parts.length) { %><p class="small muted" style="margin-bottom:12px">Belum ada sparepart. Lewati jika perbaikan cukup dengan jasa saja.</p><% } %>
+        <ul class="list" style="margin:0 -24px">
+          <% parts.forEach(p => { %>
+            <li class="row-between small">
+              <span><strong><%= p.sparepart_name %></strong><br><span class="muted"><%= p.qty_used %> × <%= rupiah(p.unit_price) %></span>
+                <% if (p.qty_used > p.stock_qty && !locked) { %><br><span class="error-text"><%- icon('triangle-alert') %> Stok tinggal <%= p.stock_qty %></span><% } %></span>
+              <span class="row" style="gap:6px"><span class="money"><%= rupiah(p.subtotal) %></span>
+                <% if (!locked) { %>
+                  <form class="inline" action="/teknisi/tugas/<%= task.service_id %>/sparepart/<%= p.usage_id %>/hapus" method="post">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn-sm btn-ghost" type="submit" aria-label="Hapus <%= p.sparepart_name %>"><%- icon('trash-2') %></button>
+                  </form>
+                <% } %>
+              </span>
+            </li>
+          <% }) %>
+        </ul>
+        <div class="receipt" style="margin-top:12px">
+          <div class="line"><span>Sparepart</span><span><%= rupiah(partsTotal) %></span></div>
+          <div class="line"><span>Biaya jasa<%= task.warranty_invoice_id ? ' (garansi)' : '' %></span><span><%= rupiah(labor) %></span></div>
+          <div class="line total"><span>Total</span><span><%= rupiah(partsTotal + labor) %></span></div>
+        </div>
+      </div>
+      <div class="card-foot small muted">
+        <%- icon('shield-check') %> Harga diambil otomatis dari katalog resmi; harga tidak bisa diketik manual.
+      </div>
+    </section>
+    <% if (!locked) { %>
+      <div class="callout"><%- icon('send') %><span>Estimasi ini <strong>sudah terlihat</strong> oleh pelanggan di halaman order mereka. Setelah mereka menyetujui, Anda bisa mulai perbaikan dari halaman diagnosa.</span></div>
+      <a class="btn btn-block" href="/teknisi/tugas/<%= task.service_id %>"><%- icon('arrow-left') %> Kembali ke diagnosa</a>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/app-bottom') %>

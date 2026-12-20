@@ -1,0 +1,71 @@
+<%- include('../partials/app-top') %>
+<%
+  const nextStep = (t) => ({
+    Pending: ['Menunggu admin', 'hourglass', ''],
+    Assigned: ['Tulis diagnosa', 'stethoscope', 'btn-primary'],
+    Diagnosed: t.approval_status !== 'Approved' ? ['Menunggu pelanggan', 'hourglass', '']
+      : t.visit_repair_at ? ['Mulai perbaikan', 'play', 'btn-success'] : ['Menunggu jadwal', 'calendar-clock', ''],
+    'In Progress': ['Selesaikan servis', 'circle-check', 'btn-success'],
+  })[t.status] || ['Lihat', 'eye', ''];
+%>
+<div class="page-head">
+  <div>
+    <h1>Daftar Tugas</h1>
+    <p><%= me.specialization %> · status Anda saat ini <%- me.status === 'Available' ? '<span class="badge tone-success">Available</span>' : '<span class="badge tone-primary">On Duty</span>' %></p>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="h-act" style="margin-bottom:24px">
+  <div class="card-head"><h2 id="h-act">Tugas aktif (<%= active.length %>)</h2></div>
+  <% if (!active.length) { %>
+    <div class="empty"><%- icon('coffee') %><h3>Tidak ada tugas aktif</h3><p>Order yang dipesan pelanggan untuk Anda akan muncul di sini.</p></div>
+  <% } else { %>
+    <ul class="list">
+      <% active.forEach(t => { const [lbl, ic, cls] = nextStep(t); %>
+        <li>
+          <div class="row-between" style="align-items:flex-start">
+            <div class="row" style="align-items:flex-start;min-width:0">
+              <span class="tile-icon"><%- icon(categoryIcon(t.category_name)) %></span>
+              <div style="min-width:0">
+                <div class="row" style="gap:8px;flex-wrap:wrap">
+                  <span class="cell-title">#<%= t.service_id %> · <%= t.brand %> <%= t.model_number %></span>
+                  <%- badge(STATUS, t.status) %>
+                  <% if (t.is_claim) { %><span class="badge plain tone-accent">Klaim garansi · jasa Rp0</span><% } %>
+                </div>
+                <p class="small" style="margin-top:4px;color:var(--fg-2)">“<%= t.complaint %>”</p>
+                <p class="cell-sub" style="margin-top:4px"><%- icon('map-pin') %> <%= t.customer_name %> — <%= t.customer_address %></p>
+                <p class="small" style="margin-top:4px"><%- icon('calendar-clock') %> Cek: <strong><%= t.visit_check_at ? waktu(t.visit_check_at) : '—' %></strong> · Perbaikan: <strong><%= t.visit_repair_at ? waktu(t.visit_repair_at) : '—' %></strong></p>
+              </div>
+            </div>
+            <a class="btn btn-sm <%= cls %>" href="/teknisi/tugas/<%= t.service_id %>"><%- icon(ic) %> <%= lbl %></a>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card" aria-labelledby="h-done">
+  <div class="card-head"><h2 id="h-done">Riwayat tugas</h2></div>
+  <% if (!done.length) { %>
+    <div class="card-body small muted">Belum ada tugas yang selesai.</div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Unit</th><th>Pelanggan</th><th>Status</th><th>Tanggal</th></tr></thead>
+        <tbody>
+          <% done.forEach(t => { %>
+            <tr>
+              <td><a href="/teknisi/tugas/<%= t.service_id %>">#<%= t.service_id %></a></td>
+              <td><%= t.brand %> <%= t.model_number %></td>
+              <td><%= t.customer_name %></td>
+              <td><%- badge(STATUS, t.status) %></td>
+              <td><%= tanggal(t.completed_at || t.assigned_date) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/app-bottom') %>

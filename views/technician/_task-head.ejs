@@ -1,0 +1,18 @@
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/teknisi">Daftar Tugas</a> <%- icon('chevron-right') %> <span>#<%= task.service_id %></span></nav>
+<div class="page-head">
+  <div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <h1>#<%= task.service_id %> · <%= task.brand %> <%= task.model_number %></h1>
+      <%- badge(STATUS, task.status) %>
+      <% if (task.warranty_invoice_id) { %><span class="badge plain tone-accent">Klaim garansi · jasa ditagih Rp0</span><% } %>
+    </div>
+    <p><%= task.category_name %> · <span class="mono"><%= task.serial_number %></span> · <%= task.customer_name %><% if (task.customer_phone) { %> · <a href="tel:<%= task.customer_phone %>"><%= task.customer_phone %></a><% } %></p>
+  </div>
+  <nav class="filters" aria-label="Langkah tugas">
+    <a href="/teknisi/tugas/<%= task.service_id %>" <%- step === 'diag' ? 'aria-current="true"' : '' %>>1 · Diagnosa</a>
+    <% if (diag) { %><a href="/teknisi/tugas/<%= task.service_id %>/sparepart" <%- step === 'parts' ? 'aria-current="true"' : '' %>>2 · Sparepart</a><% } %>
+  </nav>
+</div>
+<div class="card card-pad" style="margin-bottom:20px">
+  <%- include('../partials/stepper', { status: task.status, reached: diag ? 2 : 1 }) %>
+</div>

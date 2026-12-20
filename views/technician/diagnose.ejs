@@ -1,0 +1,120 @@
+<%- include('../partials/app-top') %>
+<%
+  const editable = task.status === 'Assigned' || (diag && diag.approval_status === 'Waiting' && task.status === 'Diagnosed');
+  const v = {
+    fault_found: values.fault_found !== undefined ? values.fault_found : (diag ? diag.fault_found : ''),
+    labor_fee: values.labor_fee !== undefined && !Number.isNaN(values.labor_fee) ? values.labor_fee : (diag ? diag.labor_fee : ''),
+  };
+  const partsTotal = parts.reduce((s, p) => s + Number(p.subtotal), 0);
+%>
+<%- include('_task-head', { step: 'diag' }) %>
+
+<div class="split">
+  <div class="stack-lg">
+    <% if (editable) { %>
+      <form class="card" action="/teknisi/tugas/<%= task.service_id %>/diagnosa" method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="card-head"><h2><%= diag ? 'Perbarui diagnosa' : 'Form diagnosa' %></h2><% if (diag) { %><span class="badge tone-warn">Belum dijawab pelanggan</span><% } %></div>
+        <div class="card-body">
+          <%- include('../partials/field', { name: 'fault_found', label: 'Kerusakan yang ditemukan', type: 'textarea', value: v.fault_found, error: errors.fault_found, required: true, hint: 'Tulis komponen yang rusak, hasil ukur (mis. tekanan freon, nilai kapasitor), dan alasan perlu diganti.', attrs: 'rows="5" maxlength="2000"' }) %>
+
+          <div class="field">
+            <span class="label" id="photo-label">Foto bukti kerusakan <% if (!diag) { %><span class="req" aria-hidden="true">*</span><% } %></span>
+            <label class="file-drop" style="position:relative" <%- errors.photo ? 'aria-invalid="true"' : '' %>>
+              <input type="file" name="photo" accept="image/jpeg,image/png" data-preview="photoPreview" aria-labelledby="photo-label" <%- errors.photo ? 'aria-describedby="photo-err"' : '' %> <%= diag ? '' : 'required' %>>
+              <%- icon('camera') %>
+              <strong><%= diag ? 'Ganti foto (opsional)' : 'Pilih atau ambil foto' %></strong>
+              <span class="hint" id="photoPreview-name">JPG atau PNG, maksimal 2 MB</span>
+            </label>
+            <img id="photoPreview" class="preview" alt="Pratinjau foto yang dipilih" hidden>
+            <% if (errors.photo) { %><span class="error-text" id="photo-err"><%- icon('circle-alert') %> <%= errors.photo %></span><% } %>
+          </div>
+
+          <div class="field">
+            <label for="labor_fee">Biaya jasa <span class="req" aria-hidden="true">*</span></label>
+            <div class="input-prefix"><span>Rp</span>
+              <input id="labor_fee" name="labor_fee" type="text" inputmode="numeric" data-rupiah required value="<%= v.labor_fee %>" <%- errors.labor_fee ? 'aria-invalid="true" aria-describedby="labor-err"' : 'aria-describedby="labor-hint"' %>>
+            </div>
+            <% if (errors.labor_fee) { %><span class="error-text" id="labor-err"><%- icon('circle-alert') %> <%= errors.labor_fee %></span>
+            <% } else { %><span class="hint" id="labor-hint"><%= task.warranty_invoice_id ? 'Order ini klaim garansi: biaya jasa tetap dicatat tetapi ditagih Rp0 pada invoice.' : 'Biaya jasa terkunci setelah pelanggan menjawab.' %></span><% } %>
+          </div>
+        </div>
+        <div class="card-foot row-between">
+          <span class="lock"><%- icon('info') %> Order berpindah ke <strong>Diagnosed</strong> otomatis.</span>
+          <button class="btn btn-primary" type="submit"><%- icon('save') %> <%= diag ? 'Simpan perubahan' : 'Simpan & pilih sparepart' %></button>
+        </div>
+      </form>
+    <% } else if (diag) { %>
+      <section class="card">
+        <div class="card-head"><h2>Diagnosa</h2><%- badge(APPROVAL, diag.approval_status) %></div>
+        <div class="card-body stack">
+          <p><%= diag.fault_found %></p>
+          <figure class="photo-proof" style="margin:0">
+            <img src="/foto/<%= diag.diagnostic_id %>" alt="Foto bukti kerusakan order #<%= task.service_id %>" loading="lazy" width="800" height="340">
+            <figcaption><%- icon('lock') %> Terkunci sejak <%= waktu(diag.responded_at) %></figcaption>
+          </figure>
+          <div class="receipt">
+            <% parts.forEach(p => { %><div class="line"><span><%= p.sparepart_name %> ×<%= p.qty_used %></span><span><%= rupiah(p.subtotal) %></span></div><% }) %>
+            <div class="line"><span>Biaya jasa</span><span><%= rupiah(diag.labor_fee) %></span></div>
+            <div class="line total"><span>Total estimasi</span><span><%= rupiah(partsTotal + Number(diag.labor_fee)) %></span></div>
+          </div>
+        </div>
+      </section>
+    <% } else if (task.status === 'Pending') { %>
+      <section class="card empty"><%- icon('hourglass') %><h3>Menunggu konfirmasi admin</h3><p>Form diagnosa terbuka setelah admin mengonfirmasi order.</p></section>
+    <% } else { %>
+      <section class="card empty"><%- icon('circle-x') %><h3>Order dibatalkan</h3><p>Tidak ada tindakan lanjutan.</p></section>
+    <% } %>
+  </div>
+
+  <div class="stack-lg">
+    <section class="card card-pad">
+      <dl class="dl small">
+        <dt>1 · Cek</dt><dd><%= task.visit_check_at ? waktu(task.visit_check_at) : diag ? 'Sudah dilakukan' : 'Belum dijadwalkan' %></dd>
+        <dt>2 · Perbaikan</dt><dd><%= task.visit_repair_at ? waktu(task.visit_repair_at) : 'Menunggu pelanggan memilih' %></dd>
+      </dl>
+    </section>
+    <% if (task.status === 'Diagnosed' && diag && diag.approval_status === 'Approved' && !task.visit_repair_at) { %>
+      <div class="callout warn"><%- icon('calendar-clock') %><span><strong>Estimasi disetujui.</strong> Menunggu pelanggan memilih jadwal perbaikan. Siapkan sparepart.</span></div>
+    <% } else if (task.status === 'Diagnosed' && diag && diag.approval_status === 'Approved') { %>
+      <form class="card card-pad stack" style="border-color:#b7e2c4" action="/teknisi/tugas/<%= task.service_id %>/status" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="to" value="In Progress">
+        <div class="callout success"><%- icon('circle-check') %><span>Pelanggan sudah <strong>menyetujui</strong> estimasi. Stok sparepart sudah dipotong.</span></div>
+        <button class="btn btn-success btn-block" type="submit"><%- icon('play') %> Mulai perbaikan</button>
+      </form>
+    <% } else if (task.status === 'Diagnosed') { %>
+      <div class="callout warn"><%- icon('hourglass') %><span><strong>Menunggu persetujuan pelanggan.</strong> Perbaikan tidak bisa dimulai sebelum estimasi disetujui.</span></div>
+    <% } else if (task.status === 'In Progress') { %>
+      <form class="card card-pad stack" action="/teknisi/tugas/<%= task.service_id %>/status" method="post" data-confirm="Tandai order #<%= task.service_id %> selesai? Invoice akan dibuat otomatis dan tidak bisa diubah.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="to" value="Completed">
+        <h2>Selesaikan servis</h2>
+        <p class="small muted">Invoice dibuat otomatis dari diagnosa yang disetujui.</p>
+        <button class="btn btn-success btn-block" type="submit"><%- icon('circle-check') %> Tandai selesai</button>
+      </form>
+    <% } %>
+
+    <section class="card">
+      <div class="card-head"><h2>Keluhan pelanggan</h2></div>
+      <div class="card-body stack-sm">
+        <p>“<%= task.complaint %>”</p>
+        <p class="small muted"><%- icon('map-pin') %> <%= task.customer_address %></p>
+        <p class="xs muted">Order dibuat <%= waktu(task.created_at) %> · ditugaskan <%= waktu(task.assigned_date) %></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Riwayat unit ini</h2></div>
+      <% if (!previous.length) { %>
+        <div class="card-body small muted">Servis pertama untuk nomor seri ini.</div>
+      <% } else { %>
+        <ul class="list">
+          <% previous.forEach(p => { %>
+            <li class="small"><div class="row-between"><strong>#<%= p.service_id %> · <%= tanggal(p.created_at) %></strong><%- badge(STATUS, p.status) %></div>
+              <div class="muted" style="margin-top:4px"><%= p.fault_found || 'Tanpa diagnosa' %><%= p.spareparts_list ? ' · ' + p.spareparts_list : '' %></div></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/app-bottom') %>
