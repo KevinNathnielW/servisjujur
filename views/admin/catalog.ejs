@@ -1,0 +1,95 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Katalog Harga &amp; Kategori</h1>
+    <p>Harga di katalog adalah satu-satunya harga yang bisa ditagih. Mengubah harga tidak memengaruhi tagihan yang sudah tercatat.</p>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="h-parts">
+    <div class="card-head" style="flex-wrap:wrap">
+      <h2 id="h-parts">Sparepart (<%= parts.length %>)</h2>
+      <form class="row" method="get" role="search" style="gap:6px">
+        <label class="sr-only" for="q">Cari sparepart</label>
+        <input id="q" type="search" name="q" value="<%= q %>" placeholder="Cari sparepart…" style="min-width:200px">
+        <button class="btn btn-sm" type="submit"><%- icon('search') %><span class="sr-only">Cari</span></button>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sparepart</th><th class="num">Harga resmi</th><th class="num">Stok</th><th class="num">Terpakai</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+        <tbody>
+          <% parts.forEach(p => { %>
+            <% if (edit === p.sparepart_id) { %>
+              <tr>
+                <td colspan="5">
+                  <form class="form-grid" action="/admin/katalog/sparepart/<%= p.sparepart_id %>" method="post" style="align-items:end">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <div class="field"><span class="label"><%= p.sparepart_name %></span><span class="hint">Nama tidak dapat diubah</span></div>
+                    <div class="field"><label for="price-<%= p.sparepart_id %>">Harga resmi</label><div class="input-prefix"><span>Rp</span><input id="price-<%= p.sparepart_id %>" name="unit_price" inputmode="numeric" data-rupiah value="<%= p.unit_price %>" required></div></div>
+                    <div class="field"><label for="stock-<%= p.sparepart_id %>">Stok</label><input id="stock-<%= p.sparepart_id %>" name="stock_qty" type="number" min="0" value="<%= p.stock_qty %>" required></div>
+                    <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit"><%- icon('save') %> Simpan</button><a class="btn btn-sm btn-ghost" href="/admin/katalog">Batal</a></div>
+                  </form>
+                </td>
+              </tr>
+            <% } else { %>
+              <tr>
+                <td class="cell-title"><%= p.sparepart_name %></td>
+                <td class="num"><%= rupiah(p.unit_price) %></td>
+                <td class="num"><%- p.stock_qty === 0 ? '<span class="badge tone-danger">Habis</span>' : p.stock_qty <= 3 ? `<span class="badge tone-warn">${p.stock_qty}</span>` : p.stock_qty %></td>
+                <td class="num muted"><%= p.used_total %></td>
+                <td><a class="btn btn-sm" href="?edit=<%= p.sparepart_id %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%- icon('pencil') %> Ubah</a></td>
+              </tr>
+            <% } %>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="stack-lg">
+    <form class="card" action="/admin/katalog/sparepart" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="card-head"><h2>Tambah sparepart</h2></div>
+      <div class="card-body">
+        <div class="field"><label for="sparepart_name">Nama sparepart <span class="req" aria-hidden="true">*</span></label><input id="sparepart_name" name="sparepart_name" required maxlength="100" placeholder="mis. Kapasitor AC 35µF"></div>
+        <div class="form-grid" style="margin-top:16px">
+          <div class="field"><label for="unit_price">Harga resmi <span class="req" aria-hidden="true">*</span></label><div class="input-prefix"><span>Rp</span><input id="unit_price" name="unit_price" inputmode="numeric" data-rupiah required></div></div>
+          <div class="field"><label for="stock_qty">Stok awal <span class="req" aria-hidden="true">*</span></label><input id="stock_qty" name="stock_qty" type="number" min="0" value="0" required></div>
+        </div>
+      </div>
+      <div class="card-foot"><button class="btn btn-primary btn-block" type="submit"><%- icon('plus') %> Tambah ke katalog</button></div>
+    </form>
+
+    <section class="card" id="kategori" aria-labelledby="h-cat">
+      <div class="card-head"><h2 id="h-cat">Kategori &amp; masa garansi</h2></div>
+      <ul class="list">
+        <% categories.forEach(c => { %>
+          <li>
+            <form class="row-between" action="/admin/katalog/kategori/<%= c.category_id %>" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <span class="row"><span class="tile-icon" style="width:36px;height:36px"><%- icon(categoryIcon(c.category_name)) %></span>
+                <span><strong><%= c.category_name %></strong><br><span class="xs muted"><%= c.units %> unit terdaftar</span></span></span>
+              <span class="row" style="gap:6px">
+                <label class="sr-only" for="wd-<%= c.category_id %>">Masa garansi <%= c.category_name %> (hari)</label>
+                <input id="wd-<%= c.category_id %>" name="warranty_days" type="number" min="1" max="730" value="<%= c.warranty_days %>" style="width:80px;min-height:36px;padding:6px 8px">
+                <span class="small muted">hari</span>
+                <button class="btn btn-sm" type="submit" aria-label="Simpan garansi <%= c.category_name %>"><%- icon('save') %></button>
+              </span>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+      <form class="card-foot" action="/admin/katalog/kategori" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-grid" style="align-items:end">
+          <div class="field"><label for="category_name">Kategori baru</label><input id="category_name" name="category_name" required maxlength="60" placeholder="mis. Rice Cooker"></div>
+          <div class="field"><label for="warranty_days">Garansi (hari)</label><input id="warranty_days" name="warranty_days" type="number" min="1" max="730" value="30" required></div>
+        </div>
+        <button class="btn btn-block" type="submit" style="margin-top:12px"><%- icon('plus') %> Tambah kategori</button>
+      </form>
+    </section>
+  </div>
+</div>
+<%- include('../partials/app-bottom') %>

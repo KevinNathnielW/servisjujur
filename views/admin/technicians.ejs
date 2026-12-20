@@ -1,0 +1,88 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Teknisi &amp; Penugasan</h1>
+    <p>Pelanggan sudah memilih teknisi dan jam saat memesan; konfirmasi atau ganti teknisinya. Satu teknisi maksimal <strong><%= slots.length %> kunjungan per hari</strong>.</p>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="h-pend" style="margin-bottom:24px">
+  <div class="card-head"><h2 id="h-pend">Order menunggu penugasan (<%= pending.length %>)</h2></div>
+  <% if (!pending.length) { %>
+    <div class="empty"><%- icon('circle-check') %><h3>Semua order sudah ditugaskan</h3><p>Order baru dari pelanggan akan muncul di sini.</p></div>
+  <% } else { %>
+    <ul class="list">
+      <% pending.forEach(o => { %>
+        <li>
+          <div class="row-between" style="align-items:flex-start">
+            <div class="row" style="align-items:flex-start;min-width:0;flex:1 1 320px">
+              <span class="tile-icon"><%- icon(categoryIcon(o.category_name)) %></span>
+              <div style="min-width:0">
+                <div class="row" style="gap:8px;flex-wrap:wrap"><span class="cell-title">#<%= o.service_id %> · <%= o.category_name %> <%= o.brand %> <%= o.model_number %></span>
+                  <% if (o.is_claim) { %><span class="badge plain tone-accent">Klaim garansi</span><% } %></div>
+                <p class="small" style="margin-top:4px;color:var(--fg-2)">“<%= o.complaint %>”</p>
+                <p class="cell-sub" style="margin-top:4px"><%= o.customer_name %> · <%= o.address %> · masuk <%= waktu(o.created_at) %></p>
+                <p class="small" style="margin-top:4px"><strong>Jadwal cek:</strong> <%= o.visit_check_at ? waktu(o.visit_check_at) : 'belum dipilih' %></p>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;flex:1 1 300px;justify-content:flex-end;min-width:0">
+              <form class="row" style="gap:6px;flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0" action="/admin/order/<%= o.service_id %>/tugaskan" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <label class="sr-only" for="tech-<%= o.service_id %>">Teknisi untuk order #<%= o.service_id %></label>
+                <select id="tech-<%= o.service_id %>" name="technician_id" required style="flex:1 1 180px;min-width:0;width:auto">
+                  <option value="">Pilih teknisi…</option>
+                  <% techs.forEach(t => { %><option value="<%= t.technician_id %>" <%= o.technician_id === t.technician_id ? 'selected' : '' %>><%= t.full_name %> — <%= t.specialization %></option><% }) %>
+                </select>
+                <button class="btn btn-primary" type="submit"><%- icon('user-check') %> <%= o.technician_id ? 'Konfirmasi' : 'Tugaskan' %></button>
+              </form>
+              <form class="inline" action="/admin/order/<%= o.service_id %>/batal" method="post" data-confirm="Batalkan order #<%= o.service_id %>?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-ghost" type="submit" aria-label="Batalkan order #<%= o.service_id %>"><%- icon('circle-x') %></button>
+              </form>
+            </div>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<div class="split" style="grid-template-columns:minmax(0,1fr)">
+  <section class="card" aria-labelledby="h-tech">
+    <div class="card-head"><h2 id="h-tech">Teknisi (<%= techs.length %>)</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nama</th><th>Spesialisasi</th><th>Order aktif</th><th>Kunjungan 5 hari ke depan</th></tr></thead>
+        <tbody>
+          <% techs.forEach(t => { %>
+            <tr>
+              <td><div class="row"><span class="avatar" style="background:var(--primary-soft);color:var(--primary)" aria-hidden="true"><%= initials(t.full_name) %></span>
+                <div><div class="cell-title"><%= t.full_name %></div><div class="cell-sub"><%= t.email %><%= t.phone ? ' · ' + t.phone : '' %></div></div></div></td>
+              <td><%= t.specialization %></td>
+              <td class="num"><%= t.active_orders %></td>
+              <td><% days.forEach(d => { const n = busy[t.technician_id].filter(k => k.startsWith(d.date)).length; %>
+                <span class="badge plain <%= n >= slots.length ? 'tone-danger' : n ? 'tone-warn' : 'tone-neutral' %>"><%= d.label %>: <%= n %>/<%= slots.length %></span>
+              <% }) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <form class="card" action="/admin/teknisi" method="post" aria-labelledby="h-newtech">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="card-head"><h2 id="h-newtech">Tambah akun teknisi</h2></div>
+    <div class="card-body">
+      <div class="field"><label for="full_name">Nama lengkap <span class="req" aria-hidden="true">*</span></label><input id="full_name" name="full_name" required autocomplete="off"></div>
+      <div class="field"><label for="email">Email <span class="req" aria-hidden="true">*</span></label><input id="email" name="email" type="email" required autocomplete="off"></div>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="field"><label for="specialization">Spesialisasi <span class="req" aria-hidden="true">*</span></label><input id="specialization" name="specialization" required placeholder="mis. AC & Kulkas"></div>
+        <div class="field"><label for="phone">Telepon</label><input id="phone" name="phone" type="tel"></div>
+      </div>
+      <div class="field" style="margin-top:16px"><label for="password">Kata sandi awal <span class="req" aria-hidden="true">*</span></label><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"><span class="hint">Minimal 8 karakter. Sampaikan ke teknisi secara langsung.</span></div>
+    </div>
+    <div class="card-foot"><button class="btn btn-primary btn-block" type="submit"><%- icon('user-plus') %> Buat akun teknisi</button></div>
+  </form>
+</div>
+<%- include('../partials/app-bottom') %>

@@ -1,0 +1,115 @@
+<%- include('../partials/app-top') %>
+<%
+  const maxRev = Math.max(1, ...revenue.map(r => Number(r.total)));
+  const totalRev = revenue.reduce((s, r) => s + Number(r.total), 0);
+  const statusCount = Object.fromEntries(byStatus.map(s => [s.status, Number(s.n)]));
+  const monthName = (d) => new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(d));
+%>
+<div class="page-head">
+  <div>
+    <h1>Dashboard &amp; Laporan</h1>
+    <p>Kondisi bengkel hari ini, pendapatan per periode, dan beban kerja teknisi.</p>
+  </div>
+  <% if (kpi.pending > 0) { %><a class="btn btn-accent" href="/admin/teknisi"><%- icon('user-check') %> Tugaskan <%= kpi.pending %> order</a><% } %>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:24px">
+  <div class="card kpi"><span class="kpi-label"><%- icon('wallet') %> Pendapatan bulan ini</span><span class="kpi-value money"><%= rupiah(kpi.revenue_month) %></span><span class="kpi-sub"><%= kpi.paid_month %> invoice lunas</span></div>
+  <div class="card kpi <%= kpi.receivable > 0 ? 'attention' : '' %>"><span class="kpi-label"><%- icon('receipt-text') %> Piutang</span><span class="kpi-value money"><%= rupiah(kpi.receivable) %></span><span class="kpi-sub"><a href="/admin/invoice?status=Unpaid">lihat invoice belum lunas</a></span></div>
+  <div class="card kpi <%= kpi.pending > 0 ? 'attention' : '' %>"><span class="kpi-label"><%- icon('inbox') %> Order menunggu</span><span class="kpi-value"><%= kpi.pending %></span><span class="kpi-sub"><%= kpi.active %> order aktif total</span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('users') %> Teknisi tersedia</span><span class="kpi-value"><%= kpi.techs_free %><span class="small muted"> / <%= kpi.techs_total %></span></span><span class="kpi-sub"><%= kpi.low_stock %> sparepart stok menipis</span></div>
+</div>
+
+<div class="split" style="margin-bottom:24px">
+  <section class="card" aria-labelledby="h-rev">
+    <div class="card-head" style="flex-wrap:wrap">
+      <h2 id="h-rev">Pendapatan per bulan</h2>
+      <nav class="filters" aria-label="Periode">
+        <% [3, 6, 12].forEach(m => { %><a href="?bulan=<%= m %>" <%- months === m ? 'aria-current="true"' : '' %>><%= m %> bulan</a><% }) %>
+      </nav>
+    </div>
+    <div class="card-body stack">
+      <div class="legend"><span><i style="background:var(--primary)"></i>Jasa</span><span><i style="background:#7fa2ff"></i>Sparepart</span><span>Total periode: <strong><%= rupiah(totalRev) %></strong></span></div>
+      <div class="bars" role="table" aria-label="Pendapatan per bulan">
+        <% revenue.forEach(r => { const t = Number(r.total); %>
+          <div class="bar-row" role="row">
+            <span role="rowheader" class="small"><%= monthName(r.month_start) %></span>
+            <span role="cell" class="bar-track" title="Jasa <%= rupiah(r.labor) %> · Sparepart <%= rupiah(r.parts) %>">
+              <span class="bar-labor" style="width:<%= (Number(r.labor) / maxRev * 100).toFixed(2) %>%"></span>
+              <span class="bar-parts" style="width:<%= (Number(r.parts) / maxRev * 100).toFixed(2) %>%"></span>
+            </span>
+            <span role="cell" class="num money small" style="text-align:right"><%= rupiah(t) %> <span class="muted">(<%= r.invoices %>)</span></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-status">
+    <div class="card-head"><h2 id="h-status">Order per status</h2></div>
+    <ul class="list">
+      <% ['Pending','Assigned','Diagnosed','In Progress','Completed','Cancelled'].forEach(s => { %>
+        <li class="row-between"><%- badge(STATUS, s) %><strong class="num"><%= statusCount[s] || 0 %></strong></li>
+      <% }) %>
+    </ul>
+  </section>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="h-work">
+    <div class="card-head"><h2 id="h-work">Beban kerja teknisi</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Teknisi</th><th>Status</th><th class="num">Aktif</th><th class="num">Selesai</th><th class="num">Jasa lunas</th></tr></thead>
+        <tbody>
+          <% workload.forEach(w => { %>
+            <tr>
+              <td><div class="cell-title"><%= w.full_name %></div><div class="cell-sub"><%= w.specialization %></div></td>
+              <td><span class="badge <%= w.status === 'Available' ? 'tone-success' : 'tone-primary' %>"><%= w.status %></span></td>
+              <td class="num"><%= w.active %></td>
+              <td class="num"><%= w.completed %></td>
+              <td class="num money"><%= rupiah(w.labor_paid) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-rep">
+    <div class="card-head"><h2 id="h-rep">Kerusakan berulang</h2><span class="xs muted mono">v_repeat_issues</span></div>
+    <% if (!repeats.length) { %>
+      <div class="card-body small muted">Tidak ada unit yang diservis lebih dari sekali dalam 90 hari.</div>
+    <% } else { %>
+      <ul class="list">
+        <% repeats.forEach(r => { %>
+          <li class="small">
+            <div class="row-between"><strong><%= r.brand %> <%= r.model_number %></strong><span class="badge tone-warn"><%= r.service_count_90d %>× / 90 hari</span></div>
+            <div class="muted"><%= r.category_name %> · <span class="mono"><%= r.serial_number %></span> · <%= r.customer_name %></div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="h-recent" style="margin-top:24px">
+  <div class="card-head"><h2 id="h-recent">Order terbaru</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Unit</th><th>Pelanggan</th><th>Teknisi</th><th>Status</th></tr></thead>
+      <tbody>
+        <% recent.forEach(o => { %>
+          <tr>
+            <td><div class="cell-title">#<%= o.service_id %></div><div class="cell-sub"><%= tanggal(o.created_at) %></div></td>
+            <td><%= o.category_name %> · <%= o.brand %> <%= o.model_number %></td>
+            <td><%= o.customer_name %></td>
+            <td><%= o.technician_name || '—' %></td>
+            <td><%- badge(STATUS, o.status) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../partials/app-bottom') %>

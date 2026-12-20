@@ -1,0 +1,56 @@
+<%- include('../partials/app-top') %>
+<div class="page-head">
+  <div>
+    <h1>Daftar Invoice</h1>
+    <p>Invoice dibuat otomatis saat servis selesai. Nominal tidak bisa diedit; admin hanya mencatat pelunasan.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:24px">
+  <div class="card kpi attention"><span class="kpi-label"><%- icon('clock') %> Belum lunas</span><span class="kpi-value money"><%= rupiah(sums.unpaid) %></span><span class="kpi-sub"><%= sums.unpaid_n %> invoice</span></div>
+  <div class="card kpi"><span class="kpi-label"><%- icon('circle-check') %> Sudah lunas</span><span class="kpi-value money"><%= rupiah(sums.paid) %></span></div></div>
+
+<section class="card">
+  <div class="card-head" style="flex-wrap:wrap">
+    <h2>Invoice</h2>
+    <nav class="filters" aria-label="Filter status">
+      <a href="/admin/invoice" <%- !filter ? 'aria-current="true"' : '' %>>Semua</a>
+      <a href="?status=Unpaid" <%- filter === 'Unpaid' ? 'aria-current="true"' : '' %>>Belum lunas</a>
+      <a href="?status=Paid" <%- filter === 'Paid' ? 'aria-current="true"' : '' %>>Lunas</a>
+    </nav>
+  </div>
+  <% if (!invoices.length) { %>
+    <div class="empty"><%- icon('receipt-text') %><h3>Tidak ada invoice</h3><p>Belum ada invoice untuk filter ini.</p></div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invoice</th><th>Pelanggan &amp; unit</th><th class="num">Jasa</th><th class="num">Sparepart</th><th class="num">Total</th><th>Garansi</th><th>Pembayaran</th></tr></thead>
+      <tbody>
+        <% invoices.forEach(i => { %>
+          <tr>
+            <td><div class="cell-title mono">INV-<%= String(i.invoice_id).padStart(5,'0') %></div><div class="cell-sub">Order #<%= i.service_id %> · <%= tanggal(i.issued_at) %></div></td>
+            <td><div class="cell-title"><%= i.customer_name %></div><div class="cell-sub"><%= i.category_name %> <%= i.brand %> <%= i.model_number %><%= i.technician_name ? ' · ' + i.technician_name : '' %></div></td>
+            <td class="num"><%= rupiah(i.labor_fee) %><% if (i.warranty_invoice_id) { %><div class="cell-sub">klaim garansi</div><% } %></td>
+            <td class="num"><%= rupiah(i.parts_total_fee) %></td>
+            <td class="num cell-title"><%= rupiah(i.grand_total) %></td>
+            <td><%- badge(WARRANTY, i.w_status) %><div class="cell-sub">s.d. <%= tanggal(i.warranty_end) %></div></td>
+            <td>
+              <% if (i.payment_status === 'Unpaid') { %>
+                <form action="/admin/invoice/<%= i.invoice_id %>/lunas" method="post" data-confirm="Tandai INV-<%= String(i.invoice_id).padStart(5,'0') %> (<%= rupiah(i.grand_total) %>) sebagai lunas? Status lunas tidak bisa dibatalkan.">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="back" value="<%= filter %>">
+                  <button class="btn btn-sm btn-success" type="submit"><%- icon('check') %> Tandai lunas</button>
+                </form>
+                <div class="cell-sub"><%= i.payment_method ? 'Pilihan: ' + i.payment_method : 'Metode belum dipilih' %></div>
+              <% } else { %>
+                <%- badge(PAYMENT, 'Paid') %><div class="cell-sub"><%= tanggal(i.paid_at) %><%= i.payment_method ? ' · ' + i.payment_method : '' %></div>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+<%- include('../partials/app-bottom') %>
