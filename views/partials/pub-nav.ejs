@@ -1,0 +1,23 @@
+<header class="pub-nav">
+  <div class="in">
+    <a class="brand" href="/"><span class="brand-mark"><%- icon('shield-check') %></span> ServisJujur</a>
+    <nav class="pub-links" aria-label="Navigasi">
+      <a class="plain" href="/#layanan">Layanan</a>
+      <a class="plain" href="/#teknisi">Teknisi</a>
+      <a class="plain" href="/#harga">Sparepart</a>
+      <% if (user) { %>
+        <a class="btn btn-primary btn-sm" href="<%= { customer: '/pelanggan', technician: '/teknisi', admin: '/admin' }[user.role] %>"><%- icon('layout-dashboard') %> Dashboard</a>
+      <% } else { %>
+        <a class="btn btn-ghost btn-sm" href="/login">Masuk</a>
+        <a class="btn btn-primary btn-sm" href="/daftar">Daftar</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<% if (flash) { %>
+  <div class="wrap" style="padding-top:16px">
+    <div class="flash flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>" style="margin:0">
+      <%- icon(flash.type === 'error' ? 'circle-alert' : 'circle-check') %><span><%= flash.msg %></span>
+    </div>
+  </div>
+<% } %>

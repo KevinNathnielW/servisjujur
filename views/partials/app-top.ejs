@@ -1,0 +1,66 @@
+<%- include('head') %>
+<%
+  const NAVS = {
+    customer: [
+      { href: '/pelanggan', label: 'Dashboard', icon: 'layout-dashboard' },
+      { href: '/pelanggan/unit', label: 'Unit Saya', icon: 'monitor-smartphone' },
+      { href: '/pelanggan/order', label: 'Order & Invoice', icon: 'receipt-text' },
+      { href: '/pelanggan/order/baru', label: 'Buat Order', icon: 'circle-plus' },
+    ],
+    technician: [
+      { href: '/teknisi', label: 'Daftar Tugas', icon: 'clipboard-list' },
+    ],
+    admin: [
+      { href: '/admin', label: 'Dashboard & Laporan', icon: 'chart-column' },
+      { href: '/admin/teknisi', label: 'Teknisi & Penugasan', icon: 'users' },
+      { href: '/admin/katalog', label: 'Katalog Harga', icon: 'package' },
+      { href: '/admin/invoice', label: 'Invoice', icon: 'receipt-text' },
+    ],
+  };
+  const ROLE_LABEL = { customer: 'Pelanggan', technician: 'Teknisi', admin: 'Admin' };
+  const nav = NAVS[user.role] || [];
+  const active = nav.filter(n => path === n.href || path.startsWith(n.href + '/'))
+                    .sort((a, b) => b.href.length - a.href.length)[0];
+%>
+<body>
+<a class="skip" href="#konten">Lewati ke konten</a>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <a class="brand" href="<%= nav[0] ? nav[0].href : '/' %>">
+      <span class="brand-mark"><%- icon('shield-check') %></span> ServisJujur
+    </a>
+    <div class="role-chip">Menu <%= ROLE_LABEL[user.role] %></div>
+    <nav>
+      <ul class="nav">
+        <% nav.forEach(n => { %>
+          <li><a href="<%= n.href %>" <%- active === n ? 'aria-current="page"' : '' %>><%- icon(n.icon) %> <%= n.label %></a></li>
+        <% }) %>
+      </ul>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="who">
+        <span class="avatar" aria-hidden="true"><%= initials(user.name) %></span>
+        <div>
+          <div class="who-name"><%= user.name %></div>
+          <div class="who-role"><%= ROLE_LABEL[user.role] %></div>
+        </div>
+      </div>
+      <form action="/logout" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm logout" type="submit"><%- icon('log-out') %> Keluar</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <a class="brand" href="<%= nav[0] ? nav[0].href : '/' %>"><span class="brand-mark"><%- icon('shield-check') %></span> ServisJujur</a>
+      <button class="btn btn-sm" type="button" id="navToggle" aria-controls="sidebar" aria-expanded="false"><%- icon('menu') %><span class="sr-only">Buka menu</span></button>
+    </header>
+    <main class="content" id="konten" tabindex="-1">
+      <% if (flash) { %>
+        <div class="flash flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>">
+          <%- icon(flash.type === 'error' ? 'circle-alert' : flash.type === 'success' ? 'circle-check' : 'info') %>
+          <span><%= flash.msg %></span>
+        </div>
+      <% } %>

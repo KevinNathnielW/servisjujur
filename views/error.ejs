@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<body>
+<%- include('partials/pub-nav') %>
+<main class="auth" id="konten">
+  <div class="card card-pad empty auth-card">
+    <%- icon(code === 403 ? 'shield-x' : code === 404 ? 'search-x' : 'server-crash') %>
+    <div class="xs muted mono">Kode <%= code %></div>
+    <h1 style="font-size:1.4rem"><%= title %></h1>
+    <p><%= message %></p>
+    <div class="btn-row" style="justify-content:center">
+      <a class="btn" href="javascript:history.back()"><%- icon('arrow-left') %> Kembali</a>
+      <a class="btn btn-primary" href="<%= user ? ({ customer: '/pelanggan', technician: '/teknisi', admin: '/admin' }[user.role]) : '/' %>"><%- icon('house') %> Ke beranda</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>
