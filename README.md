@@ -12,21 +12,61 @@ Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **Postg
 | Freia Ang | 2902599570 | Computer Science | [@Frreia](https://github.com/Frreia) | Pelanggan |
 | Monica Putri Meychan | 2902661403 | Computer Science | [@emmiieyyyy](https://github.com/emmiieyyyy) | Teknisi |
 
-## Menjalankan dengan PostgreSQL lokal (pgAdmin)
+## Langkah-langkah Menjalankan Project
 
-1. Buka `.env`, ganti `ISI_PASSWORD_PGADMIN` dengan password user `postgres` di pgAdmin.
-2. Jalankan sekali:
+### Prasyarat
 
-```powershell
-npm install
-npm run db:migrate
-npm run db:seed
-npm start
-```
+- [Node.js](https://nodejs.org) versi 22
+- [PostgreSQL](https://www.postgresql.org/download/) + pgAdmin (ingat password user `postgres` saat instalasi)
+- [Git](https://git-scm.com)
 
-`db:migrate` membuat database `servisjujur_db` (kalau belum ada) beserta 10 tabel, 12 trigger, dan 2 view.
-`db:seed` mengisi data demo. Buka http://localhost:3000. Database bisa dilihat di pgAdmin
-(refresh *Databases*) atau lewat `npm run db:studio`.
+### Langkah
+
+1. Clone repository dan masuk ke foldernya:
+
+   ```powershell
+   git clone https://github.com/KevinNathnielW/servisjujur.git
+   cd servisjujur
+   ```
+
+2. Install dependency:
+
+   ```powershell
+   npm install
+   ```
+
+3. Buat file `.env` dari contoh yang disediakan:
+
+   ```powershell
+   copy .env.example .env
+   ```
+
+4. Buka `.env`, ganti `ISI_PASSWORD_PGADMIN` dengan password user `postgres` di pgAdmin.
+   Password berkarakter khusus harus URL-encoded (`@` → `%40`, `#` → `%23`).
+
+5. Buat database beserta tabelnya, lalu isi data demo:
+
+   ```powershell
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+   `db:migrate` membuat database `servisjujur_db` (kalau belum ada) beserta 10 tabel, 12 trigger, dan 2 view.
+   `db:seed` mengisi data demo.
+
+6. Jalankan aplikasi:
+
+   ```powershell
+   npm start
+   ```
+
+7. Buka **http://localhost:3000** di browser, lalu login memakai salah satu [akun demo](#akun-demo-kata-sandi-demo1234).
+   Database bisa dilihat di pgAdmin (refresh *Databases*) atau lewat `npm run db:studio`.
+
+Tanpa PostgreSQL? Lewati langkah 4, hapus baris `DATABASE_URL` di `.env`, lalu langsung `npm start`:
+aplikasi otomatis memakai PGlite (PostgreSQL bawaan) dan menyiapkan tabel serta data demo sendiri.
+
+### Perintah lain
 
 | Perintah | Fungsi |
 |---|---|
