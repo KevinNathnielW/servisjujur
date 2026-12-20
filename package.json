@@ -1,0 +1,40 @@
+{
+  "name": "servisjujur",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ServisJujur — Sistem Manajemen Jasa Servis & Perawatan Elektronik Rumah Tangga (Kelompok 6)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:reset": "prisma migrate reset --force",
+    "db:studio": "prisma studio",
+    "db:generate": "prisma generate",
+    "pglite:reset": "node scripts/reset-local-db.js",
+    "vercel-build": "node scripts/vercel-build.js"
+  },
+  "prisma": {
+    "seed": "prisma db execute --file db/seed_demo.sql --schema prisma/schema.prisma"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.2.17",
+    "@prisma/client": "6.16.2",
+    "@supabase/supabase-js": "2.45.4",
+    "@vercel/blob": "2.9.0",
+    "bcryptjs": "2.4.3",
+    "cookie-session": "2.1.0",
+    "dotenv": "16.4.5",
+    "ejs": "3.1.10",
+    "express": "4.21.1",
+    "lucide-static": "0.460.0",
+    "multer": "1.4.5-lts.1",
+    "pg": "8.13.1",
+    "prisma": "6.16.2"
+  }
+}
