@@ -1,0 +1,100 @@
+<%- include('partials/head') %>
+<body class="landing">
+<a class="skip" href="#konten">Lewati ke konten</a>
+<%- include('partials/pub-nav') %>
+
+<main id="konten">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><%- icon('house') %> Teknisi datang ke rumah</span>
+        <h1>AC, kulkas, mesin cuci, dan TV <em>beres tanpa biaya siluman.</em></h1>
+        <p class="lead">Pilih teknisi dan jam kunjungan sendiri. Setiap diagnosa difoto, harga sparepart mengikuti katalog resmi, dan perbaikan baru jalan setelah Anda setuju.</p>
+        <div class="btn-row">
+          <a class="btn btn-accent" href="#booking"><%- icon('calendar-clock') %> Pesan kunjungan</a>
+          <a class="btn" href="/login"><%- icon('log-in') %> Masuk ke akun</a>
+        </div>
+        <div class="trust-row">
+          <span><%- icon('circle-check') %> <%= stats.parts %> sparepart berharga resmi</span>
+          <span><%- icon('circle-check') %> <%= stats.techs %> teknisi</span>
+          <span><%- icon('circle-check') %> Klaim garansi = jasa Rp0</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="layanan">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">Layanan</span><h2>Apa yang mau diperbaiki?</h2></div>
+      <div class="grid grid-4">
+        <% categories.forEach(c => { %>
+          <a class="glass service" href="#booking">
+            <span class="tile-icon"><%- icon(categoryIcon(c.category_name)) %></span>
+            <h3><%= c.category_name %></h3>
+            <p class="small muted">Garansi servis <%= c.warranty_days %> hari</p>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="booking">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">Booking kunjungan</span><h2>Cek jadwal teknisi sekarang.</h2><p>Pilih teknisi dan jam, lalu lanjutkan dengan akun pelanggan Anda. Teknisi datang dua kali: pengecekan, lalu perbaikan di hari yang Anda pilih sendiri.</p></div>
+      <form class="glass booking stack" action="/pelanggan/order/baru" method="get">
+        <%- include('partials/calendar', { cal }) %>
+        <button class="btn btn-accent" type="submit"><%- icon('arrow-right') %> Lanjutkan pemesanan</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="teknisi">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">Teknisi kami</span><h2>Anda tahu siapa yang datang.</h2></div>
+      <div class="grid grid-4">
+        <% team.forEach(t => { %>
+          <article class="glass tech">
+            <span class="avatar" aria-hidden="true"><%= initials(t.full_name) %></span>
+            <h3><%= t.full_name %></h3>
+            <p class="small muted"><%= t.specialization %></p>
+            <span class="badge plain tone-info"><%= t.done %> servis selesai</span>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="harga">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">Sparepart pengganti</span><h2>Harga resmi, bisa dicek sebelum pesan.</h2></div>
+      <div class="grid grid-3">
+        <% catalog.forEach(p => { %>
+          <div class="glass part"><span class="tile-icon accent"><%- icon('cog') %></span><div><h3><%= p.sparepart_name %></h3><p class="price"><%= rupiah(p.unit_price) %></p></div></div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="cara-kerja">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">Cara kerja</span><h2>Dua kunjungan, satu persetujuan.</h2></div>
+      <ol class="flow">
+        <li><h3>Pesan</h3><p>Pilih unit, teknisi, dan jam pengecekan.</p></li>
+        <li><h3>Pengecekan</h3><p>Teknisi datang, menulis diagnosa dan memfoto kerusakan.</p></li>
+        <li class="gate"><h3>Anda setuju</h3><p>Harga terkunci. Pilih jadwal perbaikan.</p></li>
+        <li><h3>Perbaikan</h3><p>Teknisi datang lagi membawa sparepart.</p></li>
+        <li><h3>Bayar</h3><p>Tunai, transfer, QRIS, atau e-wallet.</p></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap in">
+    <span>© 2026 ServisJujur · Kelompok 6 — Database Technology (LAB)</span>
+    <span>Freia Ang · Monica Putri Meychan · Kevin Nathaniel Wijaya</span>
+  </div>
+</footer>
+<script src="/js/app.js" defer></script>
+</body>
+</html>
