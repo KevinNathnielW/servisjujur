@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<body>
+<%- include('../partials/pub-nav') %>
+<main class="auth" id="konten">
+  <div class="auth-card wide">
+    <div class="card card-pad stack">
+      <div class="stack-sm">
+        <h1>Daftar sebagai pelanggan</h1>
+        <p class="muted">Akun dipakai untuk mendaftarkan unit, membuat order, menyetujui estimasi, dan melihat riwayat servis.</p>
+      </div>
+      <form action="/daftar" method="post" class="stack" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-grid">
+          <%- include('../partials/field', { name: 'full_name', label: 'Nama lengkap', value: values.full_name, error: errors.full_name, required: true, autocomplete: 'name' }) %>
+          <%- include('../partials/field', { name: 'phone', label: 'No. telepon / WhatsApp', type: 'tel', value: values.phone, error: errors.phone, hint: 'Opsional, untuk dihubungi teknisi.', autocomplete: 'tel' }) %>
+        </div>
+        <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, required: true, autocomplete: 'email' }) %>
+        <%- include('../partials/field', { name: 'address', label: 'Alamat lengkap', type: 'textarea', value: values.address, error: errors.address, required: true, hint: 'Jalan, nomor, RT/RW, kecamatan, kota.', attrs: 'rows="3" autocomplete="street-address"' }) %>
+        <%- include('../partials/field', { name: 'password', label: 'Kata sandi', type: 'password', value: '', error: errors.password, required: true, hint: 'Minimal 8 karakter.', autocomplete: 'new-password' }) %>
+        <button class="btn btn-primary btn-block" type="submit"><%- icon('user-plus') %> Buat akun</button>
+      </form>
+      <p class="small muted" style="text-align:center">Sudah punya akun? <a href="/login">Masuk</a></p>
+    </div>
+  </div>
+</main>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

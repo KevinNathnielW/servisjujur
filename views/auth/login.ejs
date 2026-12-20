@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<body>
+<%- include('../partials/pub-nav') %>
+<main class="auth" id="konten">
+  <div class="auth-card">
+    <div class="card card-pad stack">
+      <div class="stack-sm">
+        <h1>Masuk ke ServisJujur</h1>
+        <p class="muted">Pilih peran Anda, lalu masuk dengan email terdaftar.</p>
+      </div>
+      <form action="/login" method="post" class="stack" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:6px">Masuk sebagai</legend>
+          <div class="seg">
+            <% [['customer','Pelanggan','user'],['technician','Teknisi','wrench'],['admin','Admin','shield']].forEach(([v,l,i]) => { %>
+              <input type="radio" name="role" id="role-<%= v %>" value="<%= v %>" <%= role === v ? 'checked' : '' %>>
+              <label for="role-<%= v %>"><%- icon(i) %> <%= l %></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required value="<%= email %>">
+        </div>
+        <div class="field">
+          <label for="password">Kata sandi</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit"><%- icon('log-in') %> Masuk</button>
+      </form>
+      <p class="small muted" style="text-align:center">Belum punya akun? <a href="/daftar">Daftar sebagai pelanggan</a></p>
+    </div>
+    <div class="demo-box">
+      <strong>Akun demo</strong> (kata sandi <span class="mono">demo1234</span>):<br>
+      <button type="button" data-demo="customer|siti@servisjujur.id">Pelanggan</button> ·
+      <button type="button" data-demo="technician|budi@servisjujur.id">Teknisi Budi</button> ·
+      <button type="button" data-demo="technician|dimas@servisjujur.id">Teknisi Dimas</button> ·
+      <button type="button" data-demo="admin|admin@servisjujur.id">Admin</button>
+    </div>
+  </div>
+</main>
+<script src="/js/app.js" defer></script>
+</body>
+</html>
