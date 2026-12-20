@@ -1,0 +1,222 @@
+<%- include('../partials/app-top') %>
+<%
+  const partsTotal = parts.reduce((s, p) => s + Number(p.subtotal), 0);
+  const isClaim = !!order.warranty_invoice_id;
+  const laborShown = diag ? (isClaim ? 0 : Number(diag.labor_fee)) : 0;
+  const reached = diag ? 2 : order.technician_id ? 1 : 0;
+  const canAnswer = diag && diag.approval_status === 'Waiting' && order.status === 'Diagnosed';
+%>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/pelanggan/order">Order &amp; Invoice</a> <%- icon('chevron-right') %> <span>#<%= order.service_id %></span></nav>
+<div class="page-head">
+  <div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <h1>Order #<%= order.service_id %></h1>
+      <%- badge(STATUS, order.status) %>
+      <% if (isClaim) { %><span class="badge plain tone-accent"><%- icon('shield-plus') %> Klaim garansi INV-<%= String(order.warranty_invoice_id).padStart(5,'0') %></span><% } %>
+    </div>
+    <p><%= order.brand %> <%= order.model_number %> · <%= order.category_name %> · <span class="mono"><%= order.serial_number %></span> · dibuat <%= waktu(order.created_at) %></p>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn" href="/pelanggan/unit/<%= order.appliance_id %>"><%- icon('history') %> Riwayat unit</a>
+    <% if (['Pending','Assigned'].includes(order.status)) { %>
+      <form class="inline" action="/pelanggan/order/<%= order.service_id %>/batal" method="post" data-confirm="Batalkan order #<%= order.service_id %>? Tindakan ini tidak bisa dibatalkan.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-danger" type="submit"><%- icon('circle-x') %> Batalkan order</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="card card-pad" style="margin-bottom:20px">
+  <%- include('../partials/stepper', { status: order.status, reached }) %>
+</div>
+
+<div class="split">
+  <div class="stack-lg">
+    <%
+      const canCheck = ['Pending','Assigned'].includes(order.status);
+      const canRepair = order.status === 'Diagnosed' && diag && diag.approval_status === 'Approved';
+      const column = canRepair ? order.visit_repair_at : order.visit_check_at;
+    %>
+    <section class="card" aria-labelledby="h-jadwal">
+      <div class="card-head"><h2 id="h-jadwal">Jadwal kunjungan</h2></div>
+      <div class="card-body stack">
+        <dl class="dl">
+          <dt>1 · Pengecekan</dt><dd><%= order.visit_check_at ? waktu(order.visit_check_at) : diag ? 'Sudah dilakukan' : 'Belum dijadwalkan' %></dd>
+          <dt>2 · Perbaikan</dt><dd><%= order.visit_repair_at ? waktu(order.visit_repair_at) : 'Dipilih setelah estimasi disetujui' %></dd>
+        </dl>
+        <% if ((canCheck || canRepair) && cal) { %>
+          <details class="disclose" <%= column ? '' : 'open' %>>
+            <summary class="btn btn-sm"><%- icon('calendar-clock') %> <%= column ? 'Ubah jadwal (reschedule)' : (canRepair ? 'Pilih jadwal perbaikan' : 'Pilih jadwal pengecekan') %></summary>
+            <form class="stack" style="margin-top:16px" action="/pelanggan/order/<%= order.service_id %>/jadwal" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <%- include('../partials/calendar', { cal, techId: order.technician_id }) %>
+              <button class="btn btn-accent" type="submit"><%- icon('check') %> Simpan jadwal <%= canRepair ? 'perbaikan' : 'pengecekan' %></button>
+            </form>
+          </details>
+        <% } %>
+      </div>
+    </section>
+
+    <% if (!diag) { %>
+      <section class="card card-pad">
+        <div class="empty" style="padding:24px">
+          <%- icon(order.status === 'Cancelled' ? 'circle-x' : 'hourglass') %>
+          <h3><%= order.status === 'Pending' ? 'Menunggu admin mengonfirmasi teknisi' : order.status === 'Assigned' ? 'Teknisi sedang memeriksa unit' : 'Order dibatalkan' %></h3>
+          <p><%= order.status === 'Cancelled' ? 'Tidak ada biaya yang ditagih.' : 'Estimasi biaya akan muncul di sini setelah teknisi menulis diagnosa. Anda tidak akan ditagih sebelum menyetujuinya.' %></p>
+        </div>
+      </section>
+    <% } else { %>
+      <section class="card" aria-labelledby="h-diag">
+        <div class="card-head">
+          <h2 id="h-diag">Diagnosa &amp; estimasi</h2>
+          <%- badge(APPROVAL, diag.approval_status) %>
+        </div>
+        <div class="card-body stack">
+          <div>
+            <div class="label">Kerusakan yang ditemukan</div>
+            <p style="margin-top:4px"><%= diag.fault_found %></p>
+            <p class="xs muted" style="margin-top:6px">Ditulis <%= order.technician_name %> · <%= waktu(diag.diagnosed_at) %></p>
+          </div>
+          <figure class="photo-proof" style="margin:0">
+            <a href="/foto/<%= diag.diagnostic_id %>" target="_blank" rel="noopener"><img src="/foto/<%= diag.diagnostic_id %>" alt="Foto bukti kerusakan dari teknisi untuk order #<%= order.service_id %>" loading="lazy" width="800" height="340"></a>
+            <figcaption><%- icon('camera') %> Foto bukti kerusakan · klik untuk ukuran penuh</figcaption>
+          </figure>
+
+          <div class="table-wrap card" style="box-shadow:none">
+            <table>
+              <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga resmi</th><th class="num">Subtotal</th></tr></thead>
+              <tbody>
+                <% parts.forEach(p => { %>
+                  <tr>
+                    <td><div class="cell-title"><%= p.sparepart_name %></div>
+                      <div class="cell-sub"><span class="price-ok"><%- icon('lock') %> sesuai katalog</span></div></td>
+                    <td class="num"><%= p.qty_used %></td>
+                    <td class="num"><%= rupiah(p.unit_price) %></td>
+                    <td class="num"><%= rupiah(p.subtotal) %></td>
+                  </tr>
+                <% }) %>
+                <% if (!parts.length) { %><tr><td colspan="4" class="muted small">Tidak ada sparepart — hanya biaya jasa.</td></tr><% } %>
+                <tr>
+                  <td colspan="3">Biaya jasa <% if (isClaim) { %><span class="badge plain tone-accent">Klaim garansi</span><% } %></td>
+                  <td class="num"><% if (isClaim) { %><span class="strike"><%= rupiah(diag.labor_fee) %></span> Rp0<% } else { %><%= rupiah(diag.labor_fee) %><% } %></td>
+                </tr>
+              </tbody>
+              <tfoot><tr><td colspan="3">Total estimasi</td><td class="num"><%= rupiah(partsTotal + laborShown) %></td></tr></tfoot>
+            </table>
+          </div>
+
+          <% if (canAnswer) { %>
+            <form class="card" style="padding:18px;border-color:var(--accent);background:var(--accent-soft)" action="/pelanggan/order/<%= order.service_id %>/jawab" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <h3 style="margin-bottom:8px">Keputusan Anda</h3>
+              <p class="small" style="margin-bottom:12px;color:var(--fg-2)">Setelah Anda menjawab, diagnosa, biaya jasa, dan daftar sparepart <strong>terkunci</strong> dan tidak bisa diubah siapa pun. Kerusakan baru di kemudian hari dicatat sebagai order terpisah.</p>
+              <label class="check" style="margin-bottom:14px"><input type="checkbox" name="confirm" value="yes" required> Saya sudah membaca diagnosa, melihat foto bukti, dan memahami total estimasi <strong><%= rupiah(partsTotal + laborShown) %></strong>.</label>
+              <div class="btn-row">
+                <button class="btn btn-success" type="submit" name="answer" value="Approved"><%- icon('check') %> Setujui &amp; mulai perbaikan</button>
+                <button class="btn btn-danger" type="submit" name="answer" value="Rejected"><%- icon('x') %> Tolak estimasi</button>
+              </div>
+            </form>
+          <% } else if (diag.responded_at) { %>
+            <p class="lock"><%- icon('lock') %> Dijawab <%= waktu(diag.responded_at) %> — estimasi terkunci.</p>
+          <% } %>
+        </div>
+      </section>
+    <% } %>
+  </div>
+
+  <div class="stack-lg">
+    <% if (invoice) { %>
+      <section class="card" aria-labelledby="h-inv">
+        <div class="card-head"><h2 id="h-inv">Invoice</h2><%- badge(PAYMENT, invoice.payment_status) %></div>
+        <div class="card-body receipt">
+          <div class="xs muted mono" style="margin-bottom:8px">INV-<%= String(invoice.invoice_id).padStart(5,'0') %> · <%= waktu(invoice.issued_at) %></div>
+          <div class="line"><span>Sparepart</span><span><%= rupiah(invoice.parts_total_fee) %></span></div>
+          <div class="line"><span>Biaya jasa<%= isClaim ? ' (garansi)' : '' %></span><span><%= rupiah(invoice.labor_fee) %></span></div>
+          <div class="line total"><span>Total</span><span><%= rupiah(invoice.grand_total) %></span></div>
+          <p class="small muted" style="margin-top:12px"><%= invoice.payment_status === 'Paid' ? 'Lunas pada ' + waktu(invoice.paid_at) + (invoice.payment_method ? ' via ' + invoice.payment_method : '') + '.' : 'Pilih metode pembayaran; admin akan menandai lunas setelah pembayaran diterima.' %></p>
+          <% if (invoice.payment_status !== 'Paid') { %>
+            <form class="stack-sm no-print" action="/pelanggan/order/<%= order.service_id %>/bayar" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <fieldset class="plain">
+                <legend class="label">Metode pembayaran</legend>
+                <div class="tech-pick">
+                  <% methods.forEach(m => { %>
+                    <label class="tech-chip"><input type="radio" name="payment_method" value="<%= m %>" required <%= invoice.payment_method === m ? 'checked' : '' %>><span><strong><%= m %></strong></span></label>
+                  <% }) %>
+                </div>
+              </fieldset>
+              <button class="btn btn-primary btn-block" type="submit"><%- icon('wallet') %> Simpan metode</button>
+              <p class="xs muted">Tunai: bayar langsung ke teknisi, invoice otomatis lunas.</p>
+            </form>
+            <% if (invoice.payment_method && invoice.payment_method !== 'Tunai') { %>
+              <div class="pay-box no-print" role="region" aria-label="Instruksi pembayaran">
+                <div class="row-between"><strong>Instruksi pembayaran</strong><span class="badge plain tone-warn">Demo — bukan rekening asli</span></div>
+                <% if (invoice.payment_method === 'QRIS') {
+                     // QR palsu: pola acak dari nomor invoice + 3 kotak penanda, hanya untuk tampilan
+                     const N = 25; let seed = invoice.invoice_id * 9301 + 49297, cells = '';
+                     const finder = (x, y) => [[0,0],[N-7,0],[0,N-7]].some(([fx, fy]) => x >= fx && x < fx + 7 && y >= fy && y < fy + 7);
+                     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+                       seed = (seed * 9301 + 49297) % 233280;
+                       if (!finder(x, y) && seed / 233280 < 0.5) cells += `M${x} ${y}h1v1h-1z`;
+                     } %>
+                  <div class="qris">
+                    <div class="qris-head">QRIS · ServisJujur</div>
+                    <svg viewBox="-2 -2 29 29" width="200" height="200" role="img" aria-label="Kode QRIS demo">
+                      <rect x="-2" y="-2" width="29" height="29" fill="#fff"/>
+                      <path d="<%= cells %>" fill="#0f172a"/>
+                      <% [[0,0],[N-7,0],[0,N-7]].forEach(([fx, fy]) => { %>
+                        <rect x="<%= fx + .5 %>" y="<%= fy + .5 %>" width="6" height="6" fill="none" stroke="#0f172a"/>
+                        <rect x="<%= fx + 2 %>" y="<%= fy + 2 %>" width="3" height="3" fill="#0f172a"/>
+                      <% }) %>
+                    </svg>
+                    <div class="small">NMID ID1026SJDEMO<%= String(invoice.invoice_id).padStart(4,'0') %></div>
+                  </div>
+                  <p class="small">Scan dengan aplikasi bank atau e-wallet, bayar <strong><%= rupiah(invoice.grand_total) %></strong>.</p>
+                <% } else { %>
+                  <dl class="dl small">
+                    <dt>Bank</dt><dd>BCA (Bank Central Asia)</dd>
+                    <dt>No. rekening</dt><dd class="mono"><strong>8720 1234 56</strong></dd>
+                    <dt>Atas nama</dt><dd>PT ServisJujur Indonesia</dd>
+                    <dt>Jumlah</dt><dd><strong><%= rupiah(invoice.grand_total) %></strong></dd>
+                    <dt>Berita</dt><dd class="mono">INV-<%= String(invoice.invoice_id).padStart(5,'0') %></dd>
+                  </dl>
+                  <p class="small"><%= invoice.payment_method === 'E-Wallet' ? 'Dari aplikasi e-wallet, pilih Transfer ke Bank → BCA.' : 'Transfer lewat m-BCA, KlikBCA, ATM, atau bank lain.' %> Tulis nomor invoice di berita transfer.</p>
+                <% } %>
+                <form action="/pelanggan/order/<%= order.service_id %>/bayar/selesai" method="post" data-confirm="Tandai pembayaran <%= rupiah(invoice.grand_total) %> sudah selesai?">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-accent btn-block" type="submit"><%- icon('circle-check') %> Selesai, saya sudah bayar</button>
+                </form>
+              </div>
+            <% } %>
+          <% } %>
+          <hr class="divider">
+          <div class="row-between">
+            <span class="small"><strong>Garansi</strong> <%= tanggal(invoice.warranty_start) %> – <%= tanggal(invoice.warranty_end) %></span>
+            <%- badge(WARRANTY, invoice.warranty_status === 'Active' && daysLeft(invoice.warranty_end) < 0 ? 'Expired' : invoice.warranty_status) %>
+          </div>
+          <% if (invoice.warranty_status === 'Active' && daysLeft(invoice.warranty_end) >= 0) { %>
+            <a class="btn btn-sm btn-block no-print" style="margin-top:12px" href="/pelanggan/order/baru?klaim=<%= invoice.invoice_id %>"><%- icon('shield-plus') %> Ajukan klaim garansi</a>
+          <% } %>
+          <button class="btn btn-sm btn-ghost btn-block no-print" type="button" onclick="window.print()" style="margin-top:6px"><%- icon('printer') %> Cetak invoice</button>
+        </div>
+      </section>
+    <% } %>
+
+    <section class="card" aria-labelledby="h-info">
+      <div class="card-head"><h2 id="h-info">Detail order</h2></div>
+      <div class="card-body">
+        <dl class="dl small">
+          <dt>Keluhan</dt><dd><%= order.complaint %></dd>
+          <dt>Teknisi</dt><dd><%= order.technician_name ? `${order.technician_name} (${order.specialization})` : 'Belum ditugaskan' %></dd>
+          <% if (order.technician_phone) { %><dt>Kontak</dt><dd><a href="tel:<%= order.technician_phone %>"><%= order.technician_phone %></a></dd><% } %>
+          <dt>Ditugaskan</dt><dd><%= waktu(order.assigned_date) %></dd>
+          <dt>Mulai kerja</dt><dd><%= waktu(order.started_at) %></dd>
+          <dt>Selesai</dt><dd><%= waktu(order.completed_at) %></dd>
+          <% if (claimOf) { %><dt>Klaim atas</dt><dd><a href="/pelanggan/order/<%= claimOf.service_id %>">Order #<%= claimOf.service_id %></a></dd><% } %>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+<%- include('../partials/app-bottom') %>
