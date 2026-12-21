@@ -81,27 +81,6 @@ Semua akun ini berisi data contoh.
 | Pelanggan | `siti@servisjujur.id` | `demo1234` | Order #9 menunggu persetujuan, riwayat AC (kerusakan berulang + klaim garansi) |
 | Pelanggan | `andi@servisjujur.id` | `demo1234` | Invoice belum lunas, kulkas Pending |
 
-## Perintah Lain
-
-| Perintah | Fungsi |
-|---|---|
-| `npm run db:migrate` | Terapkan migrasi di `prisma/migrations` (aman, tidak menghapus data) |
-| `npm run db:seed` | Isi data demo (`db/seed_demo.sql`) — jalankan di database kosong |
-| `npm run db:reset` | **Hapus semua data**, migrasi ulang, lalu seed (untuk mengulang demo) |
-| `npm run db:migrate:dev -- --name nama_perubahan` | Setelah mengubah `prisma/schema.prisma`, buat migrasi baru |
-| `npm run db:studio` | Buka Prisma Studio untuk melihat/ubah data |
-
-### Catatan skema Prisma
-
-- `prisma/schema.prisma` mendefinisikan 10 tabel + relasi. Trigger aturan bisnis (BR-A…BR-G), CHECK constraint,
-  generated column, dan view **tidak bisa ditulis di Prisma**, jadi semuanya ada di bagian bawah
-  `prisma/migrations/20261128000000_init/migration.sql`. Jangan dihapus.
-- `sparepart_used.subtotal` dan `invoices.grand_total` adalah generated column (read-only) — jangan diisi saat insert/update.
-- Skema Prisma dan database sudah diverifikasi sinkron (`prisma migrate diff` kosong), jadi `migrate dev` tidak akan
-  membuat migrasi yang mengubah trigger/generated column.
-- Tanpa `DATABASE_URL`, aplikasi jatuh ke **PGlite** (PostgreSQL dalam WASM, folder `.pglite/`) yang menjalankan
-  migrasi yang sama — berguna kalau PostgreSQL lokal sedang mati. Reset: `npm run pglite:reset`.
-
 ## Deploy ke Vercel (Neon Postgres)
 
 Online di **https://servisjujur.vercel.app** — project `vin-082a/servisjujur`, fungsi di region `sin1` (Singapura).
@@ -146,11 +125,3 @@ public/css/app.css   design system (ui-ux-pro-max: Trust Blue + Safety Orange, F
 | F-11 Katalog & kategori | `/admin/katalog` |
 | F-08 Tandai lunas | `/admin/invoice` |
 | F-13 Laporan | `/admin` |
-
-## Keamanan
-
-- Semua query memakai parameter `$1, $2…`; pelanggan/teknisi hanya mengakses data miliknya.
-- Kata sandi bcrypt; sesi di cookie bertanda tangan (`httpOnly`, `secure` di produksi, `sameSite=lax`) + token CSRF di setiap form.
-- Foto hanya JPG/PNG ≤ 2 MB (dicek tipe & isi file), nama acak, dilayani lewat rute berotorisasi `/foto/:id`.
-- Persetujuan estimasi, mulai/selesai servis, dan penugasan berjalan dalam transaksi (`BEGIN … COMMIT`).
-- Pesan error trigger (`RAISE EXCEPTION`) ditampilkan sebagai notifikasi yang rapi.
