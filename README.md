@@ -51,7 +51,7 @@ Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **Postg
    npm run db:seed
    ```
 
-   `db:migrate` membuat database `servisjujur_db` (kalau belum ada) beserta 10 tabel, 12 trigger, dan 2 view.
+   `db:migrate` membuat database `servisjujur_db` (kalau belum ada) beserta 10 tabel, 13 trigger, dan 2 view.
    `db:seed` mengisi data demo.
 
 6. Jalankan aplikasi:
@@ -60,13 +60,28 @@ Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **Postg
    npm start
    ```
 
-7. Buka **http://localhost:3000** di browser, lalu login memakai salah satu [akun demo](#akun-demo-kata-sandi-demo1234).
+7. Buka **http://localhost:3000** di browser, lalu login memakai salah satu [akun demo](#akun-demo).
    Database bisa dilihat di pgAdmin (refresh *Databases*) atau lewat `npm run db:studio`.
 
 Tanpa PostgreSQL? Lewati langkah 4, hapus baris `DATABASE_URL` di `.env`, lalu langsung `npm start`:
 aplikasi otomatis memakai PGlite (PostgreSQL bawaan) dan menyiapkan tabel serta data demo sendiri.
 
-### Perintah lain
+## Akun Demo
+
+Di halaman login, **pilih peran dulu** (Pelanggan / Teknisi / Admin), lalu masukkan email dan password.
+Semua akun ini berisi data contoh.
+
+| Peran | Email | Password | Yang bisa didemokan |
+|---|---|---|---|
+| Admin | `admin@servisjujur.id` | `demo1234` | Penugasan, katalog, invoice, laporan |
+| Teknisi | `rina@servisjujur.id` | `demo1234` | Order Assigned → tulis diagnosa + foto |
+| Teknisi | `dimas@servisjujur.id` | `demo1234` | Pemegang order #9 (mulai/selesaikan setelah disetujui) |
+| Teknisi | `budi@servisjujur.id` | `demo1234` | Teknisi AC & Kulkas |
+| Teknisi | `yusuf@servisjujur.id` | `demo1234` | Teknisi AC & Kulkas |
+| Pelanggan | `siti@servisjujur.id` | `demo1234` | Order #9 menunggu persetujuan, riwayat AC (kerusakan berulang + klaim garansi) |
+| Pelanggan | `andi@servisjujur.id` | `demo1234` | Invoice belum lunas, kulkas Pending |
+
+## Perintah Lain
 
 | Perintah | Fungsi |
 |---|---|
@@ -86,16 +101,6 @@ aplikasi otomatis memakai PGlite (PostgreSQL bawaan) dan menyiapkan tabel serta 
   membuat migrasi yang mengubah trigger/generated column.
 - Tanpa `DATABASE_URL`, aplikasi jatuh ke **PGlite** (PostgreSQL dalam WASM, folder `.pglite/`) yang menjalankan
   migrasi yang sama — berguna kalau PostgreSQL lokal sedang mati. Reset: `npm run pglite:reset`.
-
-### Akun demo (kata sandi `demo1234`)
-
-| Peran | Email | Yang bisa didemokan |
-|---|---|---|
-| Pelanggan | siti@servisjujur.id | Order #9 menunggu persetujuan, riwayat AC (kerusakan berulang + klaim garansi) |
-| Pelanggan | andi@servisjujur.id | Invoice belum lunas, kulkas Pending |
-| Teknisi | rina@servisjujur.id | Order Assigned → tulis diagnosa + foto |
-| Teknisi | dimas@servisjujur.id | Pemegang order #9 (mulai/selesaikan setelah disetujui) |
-| Admin | admin@servisjujur.id | Penugasan, katalog, invoice, laporan |
 
 ## Deploy ke Vercel (Neon Postgres)
 
