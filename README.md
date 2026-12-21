@@ -2,7 +2,11 @@
 
 Sistem Manajemen Jasa Servis & Perawatan Elektronik Rumah Tangga — Kelompok 6, Database Technology (LAB).
 
-Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **PostgreSQL lokal** (pgAdmin), driver **pg**.
+| Bagian | Stack | Path | Port |
+|---|---|---|---|
+| Web (server + tampilan) | Node.js, Express, EJS | `server.js`, `src/`, `views/`, `public/` | `3000` |
+| Skema & migrasi | Prisma | `prisma/` | – |
+| Database | PostgreSQL lokal (pgAdmin), driver `pg` | `db/` | `5432` |
 
 ## Anggota Kelompok 6
 
@@ -43,6 +47,7 @@ Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **Postg
 
 4. Buka `.env`, ganti `ISI_PASSWORD_PGADMIN` dengan password user `postgres` di pgAdmin.
    Password berkarakter khusus harus URL-encoded (`@` → `%40`, `#` → `%23`).
+   Ganti juga `SESSION_SECRET` dengan string acak yang panjang.
 
 5. Buat database beserta tabelnya, lalu isi data demo:
 
@@ -66,10 +71,25 @@ Stack: **Node.js + Express + EJS**, skema & migrasi **Prisma**, database **Postg
 Tanpa PostgreSQL? Lewati langkah 4, hapus baris `DATABASE_URL` di `.env`, lalu langsung `npm start`:
 aplikasi otomatis memakai PGlite (PostgreSQL bawaan) dan menyiapkan tabel serta data demo sendiri.
 
+### Alamat lokal
+
+| Halaman | Alamat |
+|---|---|
+| Beranda | http://localhost:3000 |
+| Login | http://localhost:3000/login |
+| Daftar akun pelanggan | http://localhost:3000/daftar |
+| Prisma Studio (`npm run db:studio`) | http://localhost:5555 |
+
 ## Akun Demo
 
 Di halaman login, **pilih peran dulu** (Pelanggan / Teknisi / Admin), lalu masukkan email dan password.
 Semua akun ini berisi data contoh.
+
+| Peran | Halaman login | Setelah masuk |
+|---|---|---|
+| Admin | http://localhost:3000/login?peran=admin | `/admin` |
+| Teknisi | http://localhost:3000/login?peran=technician | `/teknisi` |
+| Pelanggan | http://localhost:3000/login?peran=customer | `/pelanggan` |
 
 | Peran | Email | Password | Yang bisa didemokan |
 |---|---|---|---|
@@ -80,6 +100,17 @@ Semua akun ini berisi data contoh.
 | Teknisi | `yusuf@servisjujur.id` | `demo1234` | Teknisi AC & Kulkas |
 | Pelanggan | `siti@servisjujur.id` | `demo1234` | Order #9 menunggu persetujuan, riwayat AC (kerusakan berulang + klaim garansi) |
 | Pelanggan | `andi@servisjujur.id` | `demo1234` | Invoice belum lunas, kulkas Pending |
+
+## Mengubah Struktur Database
+
+Ubah `prisma/schema.prisma`, lalu jalankan:
+
+```powershell
+npm run db:migrate:dev -- --name nama_perubahan
+```
+
+Constraint CHECK, trigger, view, dan stored procedure (`sp_tandai_lunas`, `sp_laporan_pendapatan`)
+ditulis sebagai SQL di `prisma/migrations/*/migration.sql`.
 
 ## Deploy ke Vercel (Neon Postgres)
 
@@ -98,16 +129,27 @@ Online di **https://servisjujur.vercel.app** — project `vin-082a/servisjujur`,
 ## Struktur
 
 ```
-prisma/schema.prisma           10 model Prisma (tabel + relasi)
-prisma/migrations/…_init/      migrasi: tabel + CHECK + generated column + trigger + view
-db/seed_demo.sql               data demo (dipakai `npm run db:seed`)
-db/schema.sql                  versi SQL murni untuk Supabase SQL Editor (termasuk RLS)
-server.js            aplikasi Express (ekspor app untuk Vercel)
-src/db.js            pg Pool (produksi) / PGlite (lokal), helper transaksi
-src/storage.js       foto bukti: Supabase Storage (signed URL) / folder uploads lokal
-src/routes/          public, customer, technician, admin, photo
-views/               15 halaman EJS
-public/css/app.css   design system (ui-ux-pro-max: Trust Blue + Safety Orange, Flat + Accessible)
+servisjujur/
+├── api/index.js            # entry untuk Vercel
+├── db/
+│   ├── schema.sql          # versi SQL murni: tabel, trigger, view, procedure
+│   └── seed_demo.sql       # data demo (dipakai npm run db:seed)
+├── prisma/
+│   ├── schema.prisma       # 10 model (tabel + relasi)
+│   └── migrations/         # migrasi SQL
+├── public/                 # CSS, JavaScript, gambar
+├── scripts/                # uji alur, reset database lokal, build Vercel
+├── src/
+│   ├── routes/             # public, customer, technician, admin, photo
+│   ├── auth.js             # sesi login, peran, CSRF
+│   ├── db.js               # koneksi PostgreSQL / PGlite, transaksi
+│   ├── jadwal.js           # slot kunjungan teknisi
+│   └── storage.js          # penyimpanan foto bukti
+├── views/
+│   ├── admin/  auth/  customer/  technician/
+│   └── partials/           # potongan tampilan bersama
+├── server.js               # aplikasi Express
+└── package.json
 ```
 
 ## Peta fitur PRD → halaman
